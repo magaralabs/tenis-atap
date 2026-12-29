@@ -87,27 +87,27 @@ async function screenApp() {
   const D = () => MINI[game], isMini = () => !D().raket, camOnly = () => !D().hp, miniN = () => (camOnly() ? people : duel() ? 2 : 1), miniId = (i) => (camOnly() ? 'cam:' + i : slots[i]), REK = (id) => 'tenis-atap-rekor-' + id;
   const rek = (id, v) => { try { if (v !== undefined) localStorage.setItem(REK(id), v); return +localStorage.getItem(REK(id)) || 0; } catch (e) { return v || 0; } };
   const vs = () => !!D().lawan && miniN() === 1; // melawan komputer
-  const ui = { tell, big, world, el: (i) => $('#tp' + i), who: (i) => (miniN() > 1 ? 'Pemain ' + (i + 1) : i ? FOES[foe].name : 'Kamu'), foe: () => FOES[foe], board: miniBoard, push, duar(x, y, z) { Sound.crash(); world.shake = 1; world.burst(x, y, z, 10, 5); }, buzz(i, kind) { bz = [bz[0] + 1, i, kind || 'hit', .6]; push(); }, laju(t) { const e = $('#laju'); ui.lajuT = t; if (!e.classList.contains('awas')) e.textContent = t; }, side: (i) => miniId(i) };
+  const ui = { tell, big, world, el: (i) => $('#tp' + i), who: (i) => (miniN() > 1 ? 'Pemain ' + (i + 1) : i ? FOES[foe].name : 'Kamu'), foe: () => FOES[foe], board: miniBoard, push, duar(x, y, z) { Sound.crash(); world.shake = 1; world.burst(x, y, z, 10, 5); }, buzz(i, kind) { bz = [bz[0] + 1, i, kind || 'hit', .6]; push(); }, laju(t) { const e = $('#laju'); ui.lajuT = t; if (!e.classList.contains('awas')) e.textContent = t; }, side: (i) => miniId(i), bendaGagal: () => !!(cam && cam.benda && cam.benda.gagal), bendaMuat: () => !!(cam && cam.benda && cam.benda.muat && !cam.benda.gagal) };
   function miniChars() {
     if (!camOnly()) { const c = [charOf(0), charOf(1)]; if (c[0] === c[1]) c[1] = (c[1] + 1) % 4; return c; }
-    const c = [0, 1].map((i) => (info.has('cam:' + i) ? info.get('cam:' + i).char : (keyChar + i) % 4)); if (c[0] === c[1]) c[1] = (c[1] + 1) % 4; return c;
+    const c = [0, 1].map((i) => (info.has('cam:' + i) ? info.get('cam:' + i).char : (keyChar + i) % 4)); if (vs()) c[1] = FOES[foe].char === c[0] ? (c[0] + 1) % 4 : FOES[foe].char; else if (c[0] === c[1]) c[1] = (c[1] + 1) % 4; return c;
   }
   function miniSwap(i) { const c = miniChars(), id = 'cam:' + i; do c[i] = (c[i] + 1) % 4; while (people > 1 && c[i] === c[1 - i]); if (info.has(id)) info.get(id).char = c[i]; else if (i === 0) keyChar = c[0]; demo(); paint(); push(); }
   const miniCount = () => (vs() ? 2 : miniN());
   function miniStart(o) { const n = miniCount(), c = miniChars(); world.stage(D().stage(vs() ? FOES[foe] : null)); world.setPlayers(...c); world.act.show(true, n); mg.start(n, { ...o, foe: vs() ? FOES[foe] : null }); root.classList.remove('dua'); return c; }
   function miniPaint() {
     const c = miniChars(), on = camOn(); [0, 1].forEach((i) => { const e = $('#p' + i), use = i < people; e.classList.toggle('ada', use); e.querySelector('.rk').className = 'rk polos'; e.querySelector('.wj').innerHTML = use ? face(c[i]) : ''; e.querySelector('b').textContent = use ? CHARS[c[i]].name : 'Pemain kedua'; e.querySelector('small').textContent = use ? (i ? 'Yang di kanan. ' : people > 1 ? 'Yang di kiri. ' : '') + 'Klik untuk ganti karakter' : 'Pilih “2 orang” untuk main bersebelahan'; $('#ganti-' + i).hidden = !use; });
-    $('#cam-nyala').hidden = !on; $('#mulai').textContent = on ? 'Mulai main' : 'Nyalakan webcam'; $('#papan-ketik').hidden = true;
+    if (D().lawan) foePaint(people > 1); $('#cam-nyala').hidden = !on; $('#mulai').textContent = on ? 'Mulai main' : 'Nyalakan webcam'; $('#papan-ketik').hidden = true;
   }
   function miniBegin() {
     if (camOnly() && !camOn()) return camToggle(); attract = false; phase = 'play'; paused = false; if (cam) cam.tracks.forEach((t) => t.move.centre()); const c = begin.c = miniStart(); begin.duel = miniN() > 1; begin.next = false; camView();
-    root.dataset.ph = 'play'; $('#hasil').hidden = true; root.classList.toggle('sebelah', c.length > 1 && mg.n > 1); const l = $('#laju'); l.className = ''; l.textContent = ui.lajuT = '';
+    root.dataset.ph = 'play'; $('#hasil').hidden = true; root.classList.toggle('sebelah', c.length > 1 && mg.n > 1 && !D().belah); root.classList.toggle('dua', !!D().belah && miniN() > 1); const l = $('#laju'); l.className = ''; l.textContent = ui.lajuT = '';
     $('#tiru').innerHTML = mg.players.map((_, i) => `<div class="tp" id="tp${i}"><div class="tp-atas">${face(c[i])}<b>${miniN() > 1 ? 'P' + (i + 1) : ui.who(i)}</b><strong>0</strong></div>${D().panel(i, mg, ui)}</div>`).join(''); miniBoard(); push();
   }
   function miniBoard() { mg.players.forEach((p, i) => { const e = ui.el(i); if (e) D().board(e, p, mg, ui); }); }
   // Gerak pemain untuk permainan: rig (lengan, kaki), mv (naik, geser, jongkok). null = tidak terlihat kamera
   function miniInp(i) {
-    const id = miniId(i); if (!id) return { rig: null, mv: null }; if (id.startsWith('cam:')) { const r = cam && cam.live(+id[4]); return r ? { rig: r, mv: cam.tracks[+id[4]].move, cam: true } : null; }
+    const id = miniId(i); if (!id) return { rig: null, mv: null }; if (id.startsWith('cam:')) { const r = cam && cam.live(+id[4]); return r ? { rig: r, mv: cam.tracks[+id[4]].move, cam: true, pg: D().benda && cam.benda ? cam.benda.of(+id[4]) : null } : null; }
     const p = info.get(id); return { rig: p && p.q && performance.now() - p.qAt < 1200 ? phoneRig(p.q) : null, mv: null, hp: true };
   }
   function miniMove(id, kind, d) { if (!isMini() || phase !== 'play' || paused) return; const i = [0, 1].findIndex((k) => miniId(k) === id); if (i >= 0 && i < miniN()) mg.input(i, kind, d); }
@@ -137,11 +137,15 @@ async function screenApp() {
   $('#semua').onclick = () => { Sound.click(); root.dataset.lb = 'pilih'; $('#lobi').scrollTop = 0; };
 
   // --- lobi
+  // Pilihan lawan komputer, atau keterangan kalau sudah berdua
+  function foePaint(two) {
+    $('#lawan').innerHTML = two ? `<p>Dua pemain siap: Pemain 1 lawan Pemain 2${isMini() && !D().belah ? '' : ', layar dibagi dua'}.</p>` : FOES.map((f, i) => `<button type="button" id="foe-${i}" aria-pressed="${i === foe}">${face(f.char)}<b>${f.name}</b><small>${f.level}</small></button>`).join('');
+    if (!two) FOES.forEach((f, i) => { $('#foe-' + i).onclick = () => { foe = i; Sound.unlock(); Sound.click(); if (camOnly()) { demo(); paint(); push(); } else changed(); }; });
+  }
   function paint() {
     let R = D().rekor ? rek(D().rekorId ? D().rekorId(ui) : game) : 0; $('#rekor').textContent = R ? 'Rekormu: ' + D().rekor(R) + '.' : ''; if (camOnly()) return miniPaint(); $('#cam-nyala').hidden = false;
     [0, 1].forEach((i) => { const on = !!slots[i], e = $('#p' + i); e.classList.toggle('ada', on); e.querySelector('.wj').innerHTML = on ? face(charOf(i)) : ''; e.querySelector('b').textContent = on ? CHARS[charOf(i)].name : isMini() ? (i ? 'Pemain kedua' : 'Pemain pertama') : i ? 'Raket kedua' : 'Raket pertama'; const cam = isCam(i); $('#ganti-' + i).hidden = !cam && !(i === 0 && !on); e.querySelector('.rk').className = 'rk'; e.querySelector('small').textContent = cam ? 'Webcam. Klik untuk ganti karakter' : on ? 'Tersambung. Coba ayunkan!' : i ? 'Opsional, untuk main berdua' : 'Menunggu HP…'; });
-    $('#lawan').innerHTML = duel() ? `<p>Dua pemain siap: Pemain 1 lawan Pemain 2${isMini() ? '' : ', layar dibagi dua'}.</p>` : FOES.map((f, i) => `<button type="button" id="foe-${i}" aria-pressed="${i === foe}">${face(f.char)}<b>${f.name}</b><small>${f.level}</small></button>`).join('');
-    if (!duel()) FOES.forEach((f, i) => { $('#foe-' + i).onclick = () => { foe = i; Sound.unlock(); Sound.click(); changed(); }; });
+    foePaint(duel());
     $('#panjang').innerHTML = panjang().map((n, i) => `<button type="button" id="len-${i}" aria-pressed="${i === len}">${n} ${D().poin ? 'poin' : 'game'}</button>`).join(''); LENGTHS.forEach((n, i) => { $('#len-' + i).onclick = () => { len = i; Sound.click(); changed(); }; });
     $('#mulai').textContent = slots[0] ? 'Mulai main' : 'Coba tanpa HP'; $('#papan-ketik').hidden = !!slots[0]; $('#papan-ketik').innerHTML = D().tombol || begin.keys;
   }
@@ -155,7 +159,7 @@ async function screenApp() {
     for (let i = 0; i < 2; i++) { const id = 'cam:' + i, want = camOn() && i < people, has = info.has(id); if (want && !has) { onPeer(id, {}); if (slots.includes(id)) info.get(id).rtt = .24; } else if (!want && has) onLeave(id); }
     const full = [...Array(people)].some((_, i) => !slots.includes('cam:' + i)); if (camOn() && full && !camOnly()) camSay('Tempat pemain penuh. Putuskan raket HP dulu untuk ' + people + ' orang di webcam.');
   }
-  function camView() { if (camOnly()) { if (phase === 'lobby') paint(); else if (phase === 'play' && !camOn() && !paused) { paused = true; $('#jeda').hidden = false; $('#jeda h2').textContent = 'Webcam mati'; $('#jeda-teks').textContent = 'Kembali ke lobi untuk menyalakannya lagi.'; } } if (cam) cam.canvas = phase === 'lobby' ? $('#cam-lobi') : $('#cam-hud'); $('#cam-hud').hidden = !camOn() || phase === 'lobby'; $('#cam-lobi').hidden = !camOn(); $('#cam-kosong').style.display = camOn() ? 'none' : ''; $('#cam-nyala').textContent = camOn() ? 'Matikan webcam' : 'Nyalakan webcam'; }
+  function camView() { if (cam) cam.pegang(!!D().benda && camOn()); $('#siap').hidden = !(phase === 'play' && mg && mg.phase === 'siap' && D().benda); root.classList.toggle('tunggu', !$('#siap').hidden); if (camOnly()) { if (phase === 'lobby') paint(); else if (phase === 'play' && !camOn() && !paused) { paused = true; $('#jeda').hidden = false; $('#jeda h2').textContent = 'Webcam mati'; $('#jeda-teks').textContent = 'Kembali ke lobi untuk menyalakannya lagi.'; } } if (cam) cam.canvas = phase === 'lobby' ? $('#cam-lobi') : $('#cam-hud'); $('#cam-hud').hidden = !camOn() || phase === 'lobby'; $('#cam-lobi').hidden = !camOn(); $('#cam-kosong').style.display = camOn() ? 'none' : ''; $('#cam-nyala').textContent = camOn() ? 'Matikan webcam' : 'Nyalakan webcam'; }
   function camSeen(s) {
     if (phase !== 'lobby' || camSeen.k === s.join()) return; camSeen.k = s.join(); const n = s.filter(Boolean).length;
     camSay(n < people ? (isMini() && people === 1 ? D().mundur || 'Mundur sampai kedua tangan yang direntangkan masuk gambar.' : people === 2 ? (n ? 'Baru satu orang terlihat. Berdiri berdampingan.' : 'Berdiri berdampingan, badan atas terlihat.') : 'Mundur sampai badan atas terlihat.') : isMini() ? 'Terlihat! Angkat kedua tangan untuk mulai.' : 'Terlihat! Coba ayun, lalu angkat kedua tangan untuk mulai.');
@@ -180,6 +184,7 @@ async function screenApp() {
   const many = async (n) => { people = n; handUi(); $('#cam-1').setAttribute('aria-pressed', n === 1); $('#cam-2').setAttribute('aria-pressed', n === 2); if (camOn()) { camSeen.k = ''; camSay('Berdiri di depan kamera.'); await cam.setPeople(n); camJoin(); } if (isMini() && phase === 'lobby') { demo(); paint(); } };
   $('#cam-1').onclick = () => many(1); $('#cam-2').onclick = () => many(2); $('#cam-nyala').onclick = camToggle; camIdle();
 
+  $('#siap button').onclick = () => { Sound.click(); if (mg && mg.tanpaBenda) mg.tanpaBenda(); };
   $('#mulai').onclick = begin; $('#lagi').onclick = again; $('#ke-lobi').onclick = lobby; $('#keluar').onclick = lobby; $('#jeda-lobi').onclick = lobby;
   $('#jeda-lanjut').onclick = resume;
   $('#suara').onclick = (e) => { Sound.unlock(); Sound.mute(Sound.on); e.currentTarget.setAttribute('aria-pressed', !Sound.on); e.currentTarget.textContent = Sound.on ? 'Suara: nyala' : 'Suara: mati'; };

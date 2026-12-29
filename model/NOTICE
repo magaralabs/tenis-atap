@@ -1,0 +1,9 @@
+genggam.bin
+
+Jaringan kecil yang membaca arah benda di tangan dari potongan gambar 96x96 piksel. Dibuat untuk game ini.
+
+- Bobot awal: MobileNetV2 (alpha 0.35, 96 piksel, ImageNet) dari Keras Applications, bagian dari Keras
+  (lisensi Apache 2.0, https://keras.io/api/applications/mobilenet/).
+- Data latih: foto dan anotasi COCO 2017 (https://cocodataset.org). Anotasinya berlisensi CC BY 4.0,
+  fotonya milik para pemotretnya di Flickr dengan lisensi masing-masing. Tidak ada foto yang disertakan di sini.
+- Dijalankan oleh js/pembaca.js, tanpa pustaka tambahan.

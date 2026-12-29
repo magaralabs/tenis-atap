@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tenis Atap</title>
-<meta name="claude:search" content="Kumpulan game gerak 3D di atap rumah kampung dengan pemain hewan, untuk satu atau dua orang. HP dipakai sebagai kontrol lewat kode QR, atau webcam melacak gerak badan. Tenis: ayunkan HP atau lengan seperti raket. Tiru Pose: tiru bentuk lubang di tembok yang datang. Balap Karung: lompat di tempat sampai finis. Kiper Penalti: tepis bola atau tendang ke gawang teman. Tebas Buah: tebas buah yang terlempar dan hindari petasan. Bulu Tangkis: smes, lob, dan netting dengan kok yang melambat di udara. Joget Atap: tiru gerak tepat di ketukan musik koplo. Lari Atap: lompat, jongkok, dan miring dari atap ke atap. Motion-controlled party games, phone or webcam as controller: tennis, pose wall, sack race, penalty keeper, fruit slicing, badminton, rhythm dance, rooftop runner.">
+<meta name="claude:search" content="Kumpulan game gerak 3D di atap rumah kampung dengan pemain hewan, untuk satu atau dua orang. HP dipakai sebagai kontrol lewat kode QR, atau webcam melacak gerak badan. Tenis: ayunkan HP atau lengan seperti raket. Tiru Pose: tiru bentuk lubang di tembok yang datang. Balap Karung: lompat di tempat sampai finis. Kiper Penalti: tepis bola atau tendang ke gawang teman. Tebas Buah: tebas buah yang terlempar dan hindari petasan. Bulu Tangkis: smes, lob, dan netting dengan kok yang melambat di udara. Joget Atap: tiru gerak tepat di ketukan musik koplo. Lari Atap: lompat, jongkok, dan miring dari atap ke atap. Pedang Atap: duel pedang orang pertama dengan botol minum di kedua tangan. Motion-controlled party games, phone or webcam as controller: tennis, pose wall, sack race, penalty keeper, fruit slicing, badminton, rhythm dance, rooftop runner, first-person sword duel with bottles as swords.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700;800&display=swap">
 <style>
@@ -42,7 +42,7 @@ svg{display:block;width:100%;height:100%}
 #tiru-info{margin:0;font-size:15px;line-height:1.4}
 #tiru-info b{white-space:nowrap}
 [data-lb=pilih] #lobi>:not(#pilihan),[data-lb=atur] #pilihan{display:none!important}
-.tanpa-ket #tiru-info,.cam-saja :is(#cara,#lawan,#cam-kosong ellipse),#ly:not([data-gm=tenis]) :is(#panjang,#cam-tangan),.tanpa-lawan #lawan{display:none}
+.tanpa-ket #tiru-info,.cam-saja :is(#cara,#cam-kosong ellipse),#ly:not([data-gm=tenis]) :is(#panjang,#cam-tangan),.tanpa-lawan #lawan{display:none}
 #cara{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--teal2);border-radius:14px;padding:5px}
 #cara button{background:transparent;color:var(--cream)}
 #cara [aria-pressed=true]{background:var(--cream);color:var(--ink)}
@@ -157,6 +157,20 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 @keyframes naik{0%{opacity:0;transform:translateY(22px)}18%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 #kmh{position:absolute;right:18px;top:18px;font:400 30px/1 var(--judul);color:var(--kuning);background:var(--teal2);border-radius:12px;padding:10px 16px;opacity:0}
 #kmh.muncul{animation:naik 1.8s both}
+.darah,.tenaga{height:16px;border-radius:99px;background:#06252b;overflow:hidden}.tenaga{height:8px}
+.darah i,.tenaga i{display:block;height:100%;border-radius:99px;background:linear-gradient(#ff8a78,#e2402f)}.tenaga i{background:linear-gradient(#ffe88a,#ffc21a)}.tenaga.kurang i{background:#ff7a1a}
+.ronde{display:inline-flex;gap:5px;vertical-align:middle}.ronde i{width:16px;height:16px;border-radius:50%;background:#06252b;box-shadow:inset 0 0 0 2px #ffffff40}.ronde .isi{background:var(--kuning)}
+[data-gm=pedang] .tp{width:clamp(164px,24vw,340px)}[data-gm=pedang] .tp-atas strong{display:flex}
+#ly.tunggu #besar,#ly.tunggu #laju{display:none!important}
+#ly.tunggu #cam-hud{width:auto;height:44vh;max-width:92vw;left:50%;bottom:auto;top:clamp(64px,10vh,96px);translate:-50% 0;z-index:7}
+#siap{top:auto;bottom:clamp(10px,3vh,34px);width:min(720px,94vw);gap:10px;padding:14px 20px;z-index:6}
+#siap h2{font-size:clamp(22px,3.4vh,32px)}#siap p{font-size:15px;line-height:1.4}
+#siap .orang{display:flex;gap:26px;justify-content:center}#siap .orang div{display:flex;gap:16px;align-items:center}#siap .orang b{font:400 24px/1 var(--judul)}
+#siap .orang span{display:grid;justify-items:center;gap:2px;opacity:.6}#siap .orang svg{width:auto;height:min(58px,8vh)}#siap .orang path{fill:none;stroke:currentColor;stroke-width:3}#siap .orang .ada{opacity:1}#siap .orang .ada path{fill:#2fd6cb;stroke:#0a3b43}#siap .orang .ada .lbl{fill:#ffd23f}#siap small{font-size:14px;font-weight:700}
+@media(max-height:780px) and (min-aspect-ratio:1/1){#ly.tunggu #cam-hud{left:3vw;translate:0 0;top:110px;height:auto;width:min(44vw,calc((100vh - 190px)*1.333))}#siap{left:auto;right:3vw;width:47vw;top:100px;bottom:70px}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){#ly.tunggu #cam-hud{top:92px;width:calc((100vh - 110px)*1.333)}#siap{top:84px;bottom:8px;gap:5px;padding:8px 14px}#siap p{font-size:13px;line-height:1.25}#siap .orang svg{height:34px}#siap h2{font-size:19px}#siap button{min-height:38px}}
+@media(max-aspect-ratio:1/1){#ly.tunggu #cam-hud{top:112px;height:auto;width:min(92vw,44vh)}#siap .orang{gap:14px}#siap .orang div{gap:9px}}
+[data-gm=pedang].dua .pesan{width:44vw}@media(max-aspect-ratio:1/1){[data-gm=pedang].dua .pesan{width:88vw}}
 .dua::after{content:"";position:absolute;inset:0 auto 0 calc(50% - 3px);width:6px;background:var(--teal2)}
 [data-ph=lobby]::after{display:none}
 .kartu{position:absolute;inset:0;margin:auto;width:min(440px,calc(100% - 32px));height:fit-content;background:var(--teal);border-radius:24px;padding:26px;display:grid;gap:14px;justify-items:center;text-align:center;box-shadow:0 8px 0 #0a3b43;z-index:4}
@@ -250,6 +264,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
   <section id="hasil" class="kartu" hidden><div id="hasil-wajah"></div><h2></h2><p></p><p id="hasil-cam" hidden>Angkat kedua tangan untuk lanjut.</p><button type="button" id="lagi" class="utama">Main lagi</button><button type="button" id="ke-lobi">Kembali ke lobi</button></section>
   <section id="jeda" class="kartu" hidden><h2></h2><p id="jeda-teks"></p><div class="qr"></div><button type="button" id="jeda-lanjut" class="utama">Lanjutkan</button><button type="button" id="jeda-lobi">Kembali ke lobi</button></section>
   <canvas id="cam-hud" width="320" height="240" hidden></canvas>
+  <section id="siap" class="kartu" hidden><h2>Pegang sesuatu di kedua tangan</h2><div class="orang"></div><p>Botol minum paling mudah dikenali. Pegang di bagian bawahnya, tutup rapat, jangan yang kaca. Boleh juga satu botol besar dipegang dua tangan. Beri jarak dari orang dan barang di sekitar.</p><button type="button" hidden>Bendaku tidak dikenali, main saja</button></section>
   <div id="alat"><claude-share></claude-share><button type="button" id="keluar">Ke lobi</button><button type="button" id="grafis" aria-expanded="false" aria-controls="menu-grafis">Grafis: Sedang</button><button type="button" id="suara" aria-pressed="false">Suara: nyala</button><button type="button" id="penuh">Layar penuh</button><div id="menu-grafis" role="radiogroup" aria-label="Tingkat grafis" hidden></div></div>
 </main>
 
@@ -282,27 +297,30 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
     <span id="hp-siapa" hidden></span>
   </section>
 </main>
-<script src="js/faces.js?v=b9516870"></script>
-<script src="js/net.js?v=b9516870"></script>
-<script src="js/sound.js?v=b9516870"></script>
-<script src="js/sim.js?v=b9516870"></script>
-<script src="js/gerak.js?v=b9516870"></script>
-<script src="js/rig.js?v=b9516870"></script>
-<script src="js/look.js?v=b9516870"></script>
-<script src="js/ajang.js?v=b9516870"></script>
-<script src="js/panggung.js?v=b9516870"></script>
-<script src="js/pose.js?v=b9516870"></script>
-<script src="js/wall.js?v=b9516870"></script>
-<script src="js/scene.js?v=b9516870"></script>
-<script src="js/mini.js?v=b9516870"></script>
-<script src="js/karung.js?v=b9516870"></script>
-<script src="js/kiper.js?v=b9516870"></script>
-<script src="js/tebas.js?v=b9516870"></script>
-<script src="js/bulu.js?v=b9516870"></script>
-<script src="js/joget.js?v=b9516870"></script>
-<script src="js/lari.js?v=b9516870"></script>
-<script src="js/phone.js?v=b9516870"></script>
-<script src="js/cam.js?v=b9516870"></script>
-<script src="js/app.js?v=b9516870"></script>
+<script src="js/faces.js?v=cdc4b250"></script>
+<script src="js/net.js?v=cdc4b250"></script>
+<script src="js/sound.js?v=cdc4b250"></script>
+<script src="js/sim.js?v=cdc4b250"></script>
+<script src="js/gerak.js?v=cdc4b250"></script>
+<script src="js/rig.js?v=cdc4b250"></script>
+<script src="js/look.js?v=cdc4b250"></script>
+<script src="js/ajang.js?v=cdc4b250"></script>
+<script src="js/panggung.js?v=cdc4b250"></script>
+<script src="js/pose.js?v=cdc4b250"></script>
+<script src="js/wall.js?v=cdc4b250"></script>
+<script src="js/scene.js?v=cdc4b250"></script>
+<script src="js/mini.js?v=cdc4b250"></script>
+<script src="js/karung.js?v=cdc4b250"></script>
+<script src="js/kiper.js?v=cdc4b250"></script>
+<script src="js/tebas.js?v=cdc4b250"></script>
+<script src="js/bulu.js?v=cdc4b250"></script>
+<script src="js/joget.js?v=cdc4b250"></script>
+<script src="js/lari.js?v=cdc4b250"></script>
+<script src="js/pedang.js?v=cdc4b250"></script>
+<script src="js/pembaca.js?v=cdc4b250"></script>
+<script src="js/benda.js?v=cdc4b250"></script>
+<script src="js/phone.js?v=cdc4b250"></script>
+<script src="js/cam.js?v=cdc4b250"></script>
+<script src="js/app.js?v=cdc4b250"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ const REAL = {
 };
 // Sifat bahan pada tingkat nyata: r kasar, m logam, cc lapisan mengilap, sh kilau kain/bulu
 const KINDS = {
+  bilah: { r: .2, m: .92 }, emas: { r: .26, m: .95 },
   papan: { r: .62 },
   semen: { r: .93 }, genteng: { r: .85 }, gedung: { r: .9 }, daun: { r: .8 }, lantai: { r: .78 }, tanah: { r: 1 }, logam: { r: .5, m: .65 }, plastik: { r: .42 }, kayu: { r: .62 }, karet: { r: .85 }, sepatu: { r: .5, cc: .25, ccr: .4 },
   kain: { r: .92, sh: .5 }, jemur: { r: .95 }, raket: { r: .3, cc: 1, ccr: .06 }, mata: { r: .06, cc: 1, ccr: .03 }, paruh: { r: .38, cc: .4, ccr: .3 }, bola: { r: .95 }, burung: { r: .85 },

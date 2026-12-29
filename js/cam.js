@@ -50,6 +50,8 @@ class CamInput {
   hand(i, main) { const a = this.tracks[i].arm; a.main = main; a.h = [[], []]; a.oh = []; a.tossOk = false; }
   // Sendi pemain i yang terbaru, atau null jika sudah basi
   live(i) { const k = this.tracks[i]; return this.on && k.rig && performance.now() - k.rigAt < 400 ? k.rig : null; }
+  // Permainan pedang juga mengamati benda di tangan. Pembacanya baru diunduh saat pertama dipakai.
+  pegang(on) { if (!on) { if (this.benda && this.benda.on) this.benda.stop(); return; } if (!this.benda) this.benda = new Pengamat(this.tracks); if (!this.benda.on) this.benda.start().then(() => { this.benda.gagal = false; }).catch(() => { this.benda.gagal = true; }); }
   sens(v) { this.tracks.forEach((t) => { t.arm.sens = v; }); }
 
   async start(people) {
@@ -85,7 +87,7 @@ class CamInput {
         const t0 = performance.now(), t = t0 <= this.last ? this.last + 1 : t0; this.last = t; let r = null;
         try { r = this.pose.detectForVideo(v, t); } catch (e) { r = null; }
         const end = performance.now(), age = meta && meta.captureTime ? (end - meta.captureTime) / 1000 : .06 + (end - t0) / 1000; this.lag += (Math.min(.17, Math.max(.05, age + .035)) - this.lag) * .1;
-        if (r) this.read(r.landmarks, r.worldLandmarks, (meta && meta.mediaTime) || t0 / 1000, v.videoWidth / v.videoHeight);
+        const ts = (meta && meta.mediaTime) || t0 / 1000; if (r) { this.read(r.landmarks, r.worldLandmarks, ts, v.videoWidth / v.videoHeight); if (this.benda && this.benda.on) this.benda.frame(v, ts, this.people); }
         this.cost.push(end - t0); if (this.delegate === 'GPU' && this.cost.length === 24) { const m = this.cost.slice(8).sort((a, b) => a - b)[8]; if (m > 45) this.make('CPU').catch(() => {}); }
         this.paint();
       }
@@ -116,6 +118,7 @@ class CamInput {
       if (!k.p) return; const P = (n) => [k.p[n].x / k.asp * W, k.p[n].y * H], col = ['#2fd6cb', '#ff6a5c'][i]; x.lineCap = x.lineJoin = 'round';
       for (const [w, s] of [[9, '#0a3b43'], [5, col]]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); [[15, 13, 11, 12, 14, 16]].forEach((a) => a.forEach((n, j) => (j ? x.lineTo(...P(n)) : x.moveTo(...P(n))))); x.stroke(); }
       for (const n of [15, 16]) { const [a, b] = P(n); x.beginPath(); x.arc(a, b, k.arm.speed > 6.5 ? 14 : 8, 0, 7); x.fillStyle = k.arm.speed > 6.5 ? '#ffd23f' : col; x.fill(); }
+      if (this.benda && this.benda.on) this.benda.g[i].forEach((g) => { const h = g.h[g.h.length - 1]; if (!h || g.a === null) return; const X = h.g[0] / k.asp * W, Y = h.g[1] * H, l = h.u * H * .95, z = W / 320; x.setLineDash(g.ada ? [] : [5 * z, 7 * z]); for (const [w, s] of [[9 * z, '#0a3b43'], [5 * z, g.ada ? '#ffd23f' : '#ffffffb0']]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(g.a) * l, Y - Math.sin(g.a) * l); x.stroke(); } x.setLineDash([]); });
       const [hx, hy] = P(0); x.font = '700 17px Figtree, sans-serif'; x.textAlign = 'center'; const s = 'P' + (i + 1), y = Math.max(20, hy - 34); x.fillStyle = '#0a3b43'; x.fillRect(hx - 17, y - 16, 34, 22); x.fillStyle = col; x.fillText(s, hx, y + 1);
       if (k.hold) { x.fillStyle = '#ffd23f'; x.fillRect(0, i ? H - 7 : H - 7, W * k.hold, 7); }
     });

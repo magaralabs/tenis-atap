@@ -12,6 +12,7 @@ Kumpulan game gerak 3D di atap rumah kampung, untuk satu atau dua orang. Layar k
 | Bulu Tangkis | HP atau webcam | Seperti tenis, tetapi kok melambat di udara |
 | Joget Atap | Webcam | Tiru gerak tepat di ketukan musik |
 | Lari Atap | Webcam | Lompat, jongkok, dan miring dari atap ke atap |
+| Pedang Atap | Webcam | Duel pedang dari mata pemain, dengan botol minum di kedua tangan |
 
 Pilih permainan di halaman pertama. Alamat dengan `#karung`, `#kiper`, dan seterusnya langsung membuka permainan itu.
 
@@ -96,6 +97,18 @@ Mode ini hanya bisa dimainkan lewat webcam, karena sensor HP tidak tahu letak ta
 - Kecepatannya naik dari 20 sampai 45 km/jam dan jarak antar rintangan makin rapat. Nyawanya 3, dan jarak terjauhmu dicatat.
 - Berdua, kalian berlari bersebelahan melewati rintangan yang sama. Yang nyawanya habis lebih dulu kalah.
 
+## Pedang Atap
+
+Mode ini hanya bisa dimainkan lewat webcam, dan **kedua tangan harus memegang sesuatu**. Botol minum paling mudah dikenali; gelas, remote, dan benda memanjang lain juga bisa.
+
+- Pegang botol di bagian bawahnya, tutup rapat, dan jangan pakai yang kaca. Beri jarak dari orang dan barang di sekitar.
+- Permainan baru mulai setelah benda di kedua tangan dikenali. Garis kuning di gambar webcam menunjukkan arah benda yang terbaca. Kalau 14 detik belum juga dikenali, muncul tombol "main saja"; pedangnya lalu mengikuti lengan bawahmu.
+- Arah botol menjadi arah pedang. Satu benda yang dipegang dua tangan menjadi satu pedang besar: lebih kuat dan lebih panjang, tetapi hanya ada satu bilah untuk menangkis.
+- **Menebas:** ayunkan tangan cepat ke arah badan lawan. Menebas dan menangkis memakai tenaga (garis kuning), jadi beri jeda.
+- **Menangkis:** letakkan pedang melintang di jalur tebasan. Pedang tegak menahan tebasan dari samping, pedang mendatar di atas kepala menahan tebasan dari atas. Tangkisan yang baru digerakkan tepat waktu membuat lawan goyah; tangkisan diam tetap mengurangi sedikit darah.
+- **Menghindar:** geser badan dari tebasan menurun, atau menunduk dari tebasan mendatar.
+- Menang dua ronde. Satu ronde paling lama satu menit. Sendirian melawan Cici, Embek, atau Jago; panah merah menunjukkan arah serangan mereka. Berdua, layar dibagi dua dan masing-masing melihat dari mata karakternya.
+
 ## Grafis
 
 Tombol "Grafis" di kanan bawah, bisa diganti kapan saja termasuk saat main. Pilihannya tersimpan di peramban.
@@ -129,6 +142,8 @@ Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah 
 | `js/mini.js` | Daftar game di lobi dan tampilan Tiru Pose |
 | `js/karung.js`, `js/kiper.js`, `js/tebas.js`, `js/lari.js` | Aturan, gambar, dan tampilan tiap game |
 | `js/bulu.js` | Bulu tangkis: aturan dan fisika kok di atas `sim.js`, dan lapangannya |
+| `js/pedang.js` | Pedang Atap: aturan duel, lawan komputer, dan gambar dari mata pemain |
+| `js/benda.js`, `js/pembaca.js` | Mengenali benda di tangan dan arahnya dari gambar webcam |
 | `js/joget.js` | Joget Atap: susunan gerak, penilaian, musik koplo, dan panggungnya |
 | `js/pose.js` | Mode Tiru Pose: daftar pose, penilaian, bentuk lubang, aturan |
 | `js/wall.js` | Gambar mode Tiru Pose: tembok, karakter yang meniru, kamera |
@@ -137,6 +152,8 @@ Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah 
 | `js/sound.js` | Suara dan musik yang disintesis |
 | `js/faces.js` | Karakter dan tingkat lawan |
 
-`vendor/mediapipe` berisi MediaPipe Tasks Vision 1.5.0 dan model Pose Landmarker Lite dari Google (lisensi Apache 2.0, lihat `LICENSE` dan `NOTICE` di folder itu). Baru diunduh saat webcam dinyalakan.
+`vendor/mediapipe` berisi MediaPipe Tasks Vision 1.5.0, model Pose Landmarker Lite, dan model EfficientDet-Lite0 dari Google (lisensi Apache 2.0, lihat `LICENSE` dan `NOTICE` di folder itu). Pose Landmarker baru diunduh saat webcam dinyalakan, EfficientDet-Lite0 baru diunduh saat Pedang Atap dimainkan.
+
+`model/genggam.bin` adalah jaringan kecil (0,4 MB) buatan sendiri yang membaca arah benda di tangan. Asal bobot dan data latihnya ada di `model/NOTICE`.
 
 Tidak perlu proses build. Setelah mengubah isi `js/`, jalankan `./versi.sh` supaya peramban pemain mengambil skrip yang baru. Sensor gerak HP dan webcam hanya jalan lewat HTTPS.

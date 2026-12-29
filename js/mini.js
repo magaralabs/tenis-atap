@@ -5,7 +5,7 @@ const HATI = '<path d="M12 21C4 15 1 11 1 7a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 4-3 
 const hati = (n, max = 3) => `<div class="nyawa" role="img" aria-label="${n} nyawa">${Array.from({ length: max }, (_, k) => `<svg viewBox="0 0 24 22"${k < n ? '' : ' class="habis"'}>${HATI}</svg>`).join('')}</div>`;
 const koma = (v, d = 1) => v.toFixed(d).replace('.', ',');
 
-MINI.tenis = { nama: 'Tenis', hp: true, ikon: '<g transform="rotate(38 24 24)"><ellipse cx="24" cy="17" rx="11" ry="13" fill="#ffffff30" stroke="#ffd23f" stroke-width="4"/><path d="M24 30v15" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/></g><circle cx="39" cy="35" r="6" fill="#e4ff3a"/>' };
+MINI.tenis = { nama: 'Tenis', hp: true, raket: true, lawan: true, ikon: '<g transform="rotate(38 24 24)"><ellipse cx="24" cy="17" rx="11" ry="13" fill="#ffffff30" stroke="#ffd23f" stroke-width="4"/><path d="M24 30v15" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/></g><circle cx="39" cy="35" r="6" fill="#e4ff3a"/>' };
 
 MINI.pose = {
   nama: 'Tiru Pose', ikon: '<rect x="4" y="8" width="40" height="36" rx="4" fill="#e2402f"/><path d="M24 14a5 5 0 0 1 4 8l10-5 2 5-11 6v14h-4v-8h-2v8h-4V28L8 22l2-5 10 5a5 5 0 0 1 4-8z" fill="#0a3b43"/><rect x="2" y="5" width="44" height="7" rx="2" fill="#ffd23f"/>',

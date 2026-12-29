@@ -17,8 +17,8 @@ class World {
     const sun = this.sun = new THREE.DirectionalLight('#fff', 1.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 1, far: 80 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     this.S.add(sun, sun.target);
-    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = []; this.live = [null, null]; this.inst = []; this.flats = []; this.kind = ''; this.look = new Look(this); this.track = null; this.act = null;
-    this.sky(); this.court(); this.town(); this.props(); this.ballKit();
+    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = []; this.live = [null, null]; this.inst = []; this.flats = []; this.kind = ''; this.look = new Look(this); this.track = null; this.act = null; this.sport = null;
+    const N = () => this.S.children.length; this.sky(); const c0 = N(); this.court(); const c1 = N(); this.town(); const c2 = N(); this.props(); this.roofG = [...this.S.children.slice(c0, c1), ...this.S.children.slice(c2)].filter((o) => !this.kites.includes(o)); this.ballKit(); // roofG: atap lapangan beserta isinya
     this.stage('pagi'); this.t = 0;
   }
   // kind: jenis bahan (lihat KINDS di look.js); hanya berpengaruh pada tingkat grafis yang nyata
@@ -279,20 +279,20 @@ class World {
   draw(sim, dt, o) {
     this.t = sim.t; const T = performance.now() / 1000, b = sim.ball;
     sim.players.forEach((p, i) => this.players[i] && this.pose(this.players[i], p, sim, dt));
-    const show = sim.phase !== 'idle' && sim.phase !== 'over'; this.ball.visible = show; const bp = this.ball.position.set(b.x, b.y, b.z);
+    const show = sim.phase !== 'idle' && sim.phase !== 'over'; const K = this.sport, bp = (K ? K.ball : this.ball).position.set(b.x, b.y, b.z); (K ? K.ball : this.ball).visible = show; if (K) K.tick(sim, b);
     // Sebelum servis bola ada di tangan yang melempar, lalu lepas mengikuti ayunannya.
     if (sim.phase === 'ready' || sim.phase === 'toss') { const S = this.players[sim.server], u = sim.phase === 'ready' ? 0 : clamp((sim.t - sim.phT - .1) / .24, 0, 1), H = S && S.arms[1 - S.main].hand; if (H && u < 1) bp.lerp(H.clone().setY(H.y + .15), 1 - u * u * (3 - 2 * u)); }
     const fly = b.live || sim.phase === 'toss'; this.blob.visible = show && fly; this.blob.position.set(bp.x, .02, bp.z); this.blob.scale.setScalar(1 + bp.y * .16); this.blob.material.opacity = clamp(.55 - bp.y * .06, .16, .55);
-    this.mark.visible = sim.phase === 'rally' && b.live && b.bounces === 0; if (this.mark.visible) { this.mark.material.color.set(sim.inside(b.landX, b.landZ, b.by, b.serve) ? '#ffffff' : '#3b0a1e'); this.mark.position.set(b.landX, .025, b.landZ); this.mark.scale.setScalar(1 + clamp((b.landAt - sim.t) * 1.2, 0, 2)); }
-    if (fly) { this.hist.unshift([bp.x, bp.y, bp.z]); this.hist.length = Math.min(this.hist.length, 28); } else this.hist.length = 0; this.trail.forEach((q, i) => { const h = this.hist[i * 2 + 1]; q.visible = !!h && b.live && show; if (h) q.position.set(...h); });
+    this.mark.visible = sim.phase === 'rally' && b.live && b.bounces === 0; if (this.mark.visible) { this.mark.material.color.set(sim.inside(b.landX, b.landZ, b.by, b.serve) ? '#ffffff' : '#3b0a1e'); this.mark.position.set(b.landX, .025, b.landZ); this.mark.scale.setScalar((K ? K.cam.mark : 1) * (1 + clamp((b.landAt - sim.t) * 1.2, 0, 2))); }
+    if (fly) { this.hist.unshift([bp.x, bp.y, bp.z]); this.hist.length = Math.min(this.hist.length, 28); } else this.hist.length = 0; this.trail.forEach((q, i) => { const h = this.hist[i * 2 + 1]; q.visible = !!h && b.live && show; q.scale.setScalar((K ? .5 : 1) * (1 - i / 16)); if (h) q.position.set(...h); });
     // cincin waktu: ayun saat cincin kuning menyentuh cincin putih
-    this.rings.forEach((g, i) => { const p = sim.players[i]; let at = null, pos; if (p && p.human && !o.attract) { if (sim.phase === 'rally' && p.plan && !p.plan.done) { at = p.plan.at; pos = p.plan; } else if (sim.phase === 'toss' && sim.server === i && !p.pend) { at = sim.tossHit; pos = { x: b.x, y: 2.75, z: b.z }; } } g.visible = at !== null && at - sim.t < .95 && at - sim.t > -.25; if (g.visible) { const r = at - SWEET - sim.t; g.position.set(pos.x, pos.y, pos.z); g.quaternion.copy(this.cams[i].quaternion); g.b.scale.setScalar(clamp(.42 + r * 2.1, .16, 3)); const now = Math.abs(r) < .11; g.a.material.color.set(now ? '#7dff6a' : '#ffffff'); g.b.material.opacity = clamp((.95 - r) * 2, 0, .95); g.a.material.opacity = g.b.material.opacity; } });
+    this.rings.forEach((g, i) => { const p = sim.players[i]; let at = null, pos; if (p && p.human && !o.attract) { if (sim.phase === 'rally' && p.plan && !p.plan.done) { at = p.plan.at; pos = p.plan; } else if (!K && sim.phase === 'toss' && sim.server === i && !p.pend) { at = sim.tossHit; pos = { x: b.x, y: 2.75, z: b.z }; } } g.visible = at !== null && at - sim.t < .95 && at - sim.t > -.25; if (g.visible) { const r = at - SWEET - sim.t; g.position.set(pos.x, pos.y, pos.z); g.quaternion.copy(this.cams[i].quaternion); g.b.scale.setScalar(clamp(.42 + r * 2.1, .16, 3)); const now = Math.abs(r) < .11; g.a.material.color.set(now ? '#7dff6a' : '#ffffff'); g.b.material.opacity = clamp((.95 - r) * 2, 0, .95); g.a.material.opacity = g.b.material.opacity; } });
     this.air(T, dt, sim.phase === 'after' || sim.phase === 'over'); this.size(); const W = innerWidth, H = innerHeight;
-    const n = o.split ? 2 : 1, tall = H > W, R = this.R; R.setScissorTest(n > 1);
+    const C = K ? K.cam : { back: [21.5, 20.4], base: 12.4, y: 5.3, aim: 1.5, far: 21, look: 1.1, up: 0 }, n = o.split ? 2 : 1, tall = H > W, R = this.R; R.setScissorTest(n > 1);
     for (let i = 0; i < n; i++) {
       const c = this.cams[i], s = sgn(i), me = sim.players[i], vw = n > 1 && !tall ? W / 2 : W, vh = n > 1 && tall ? H / 2 : H, as = vw / vh; c.aspect = as; c.fov = as < .7 ? 64 : as < 1.15 ? 56 : 42;
-      if (o.attract) { const a = Math.sin(T * .09) * .16 - .4; c.position.set(Math.sin(a) * 21, 6.4, Math.cos(a) * 21); c.look.set(o.shift || 0, .6, -1); }
-      else { const px = me ? me.x : 0, k = Math.min(1, dt * 4), back = (as < 1.15 ? 21.5 : 20.4) + (me ? Math.max(0, me.z * s - 12.4) : 0); c.position.x += (px * .42 - c.position.x) * k; c.position.y += (5.3 - c.position.y) * k; c.position.z += (s * back - c.position.z) * k; const l = c.look; l.x += (px * .24 + b.x * .1 - l.x) * k; l.y += (1.1 - l.y) * k; l.z += (-s * 1.5 - l.z) * k; }
+      if (o.attract) { const a = Math.sin(T * .09) * .16 - .4; c.position.set(Math.sin(a) * C.far, C.y + 1.1, Math.cos(a) * C.far); c.look.set(o.shift || 0, .6, -1); }
+      else { const px = me ? me.x : 0, k = Math.min(1, dt * 4), back = C.back[as < 1.15 ? 0 : 1] + (me ? Math.max(0, me.z * s - C.base) : 0); c.position.x += (px * .42 - c.position.x) * k; c.position.y += (C.y - c.position.y) * k; c.position.z += (s * back - c.position.z) * k; const l = c.look; l.x += (px * .24 + b.x * .1 - l.x) * k; l.y += (C.look + Math.max(0, bp.y - 3) * C.up - l.y) * k; l.z += (-s * C.aim - l.z) * k; }
       const sh = this.shake * .12; c.up.set(0, 1, 0); c.lookAt(c.look.x + Math.sin(T * 71) * sh, c.look.y + Math.cos(T * 83) * sh, c.look.z);
       if (o.attract && as > 1.2) c.setViewOffset(vw, vh, -vw * .1, 0, vw, vh); else c.clearViewOffset(); c.updateProjectionMatrix();
       const x0 = n > 1 && !tall ? i * W / 2 : 0, y0 = n > 1 && tall ? (1 - i) * H / 2 : 0; this.look.render(c, x0, y0, vw, vh, i === 0);
@@ -305,5 +305,5 @@ class World {
     if (this.maxPr > lo) this.maxPr = Math.max(lo, this.maxPr - (this.maxPr > 1 ? .5 : .2)); else if (this.onSlow) this.onSlow();
   }
   setLook(i) { this.look.set(i); if (!this.look.real) for (const c of this.cloth) { const a = c.geometry.attributes.normal; a.array.set(c.userData.n); a.needsUpdate = true; } for (const p of this.players) (p.glint || []).forEach((o) => { o.visible = !this.look.real; }); this.fence.forEach((o) => { o.layers.set(1); }); }
-  snapCam(split) { [0, 1].forEach((i) => { const s = sgn(i); this.cams[i].position.set(0, 7.5, s * 25); this.cams[i].look.set(0, 1.1, -s * 1.5); }); }
+  snapCam(split) { [0, 1].forEach((i) => { const s = sgn(i); this.cams[i].position.set(0, 7.5, s * (this.sport ? 16 : 25)); this.cams[i].look.set(0, 1.1, -s * 1.5); }); }
 }

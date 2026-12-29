@@ -39,6 +39,7 @@ class Sim {
     if (a >= 3 && b >= 3) return a === b ? ['40', '40'] : a > b ? ['Adv', '40'] : ['40', 'Adv'];
     return [n[Math.min(a, 3)], n[Math.min(b, 3)]];
   }
+  finalText(w) { return `${this.games[w]}–${this.games[1 - w]}`; }
   callText() {
     const [a, b] = this.pts;
     if (a >= 3 && b >= 3) return a === b ? 'Deuce' : 'Advantage';

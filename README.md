@@ -9,6 +9,9 @@ Kumpulan game gerak 3D di atap rumah kampung, untuk satu atau dua orang. Layar k
 | Balap Karung | HP atau webcam | Lompat di tempat sampai garis finis |
 | Kiper Penalti | Webcam | Tepis bola dengan badanmu, atau tendang ke gawang teman |
 | Tebas Buah | HP atau webcam | Tebas buah yang terlempar, hindari petasan |
+| Bulu Tangkis | HP atau webcam | Seperti tenis, tetapi kok melambat di udara |
+| Joget Atap | Webcam | Tiru gerak tepat di ketukan musik |
+| Lari Atap | Webcam | Lompat, jongkok, dan miring dari atap ke atap |
 
 Pilih permainan di halaman pertama. Alamat dengan `#karung`, `#kiper`, dan seterusnya langsung membuka permainan itu.
 
@@ -18,7 +21,7 @@ Pilih permainan di halaman pertama. Alamat dengan `#karung`, `#kiper`, dan seter
 2. Pindai kode QR dengan kamera HP, lalu tekan "Aktifkan sensor gerak".
 3. Ayunkan HP saat cincin kuning mengecil sampai pas di cincin putih.
 
-HP kedua yang memindai kode yang sama menjadi Pemain 2. Di tenis layarnya terbagi dua, di game lain kalian bermain bersebelahan.
+HP kedua yang memindai kode yang sama menjadi Pemain 2. Di tenis dan bulu tangkis layarnya terbagi dua, di game lain kalian bermain bersebelahan.
 
 ## Main dengan webcam
 
@@ -73,6 +76,26 @@ Mode ini hanya bisa dimainkan lewat webcam, karena sensor HP tidak tahu letak ta
 - Satu buah satu poin, buah naga lima poin. Tiga buah atau lebih berurutan menjadi kombo dengan poin tambahan. Petasan mengurangi 5 poin dan membuatmu pusing sebentar.
 - Waktunya 60 detik, dan 12 detik terakhir hujan buah tanpa petasan. Berdua, kalian mendapat buah yang sama.
 
+## Bulu Tangkis
+
+- Kok melambat di udara, jadi tunggu sampai turun sebelum mengayun. Servisnya satu ayunan, tanpa lemparan.
+- Ayunan kencang saat kok tinggi menjadi smes. Ayunan pelan menjadi dropshot, atau netting kalau kamu dekat net. Ayunan ke atas menjadi lob.
+- Arah kok mengikuti arah tangan. Lob yang terlalu kencang keluar di belakang, dan sapuan yang terlalu menyamping keluar di samping.
+- Tiap reli bernilai satu poin, dan pemenang reli yang servis. Pilih sampai 7, 11, atau 15 poin, dengan selisih minimal dua (paling jauh empat poin tambahan).
+
+## Joget Atap
+
+- Kartu gerak di layar besar bergeser ke kotak kuning. Tiru geraknya tepat saat kartu sampai di kotak.
+- Nilainya tergantung bentuk dan waktunya: Sempurna, Asyik, Lumayan, atau Lewat. Gerak yang kena beruntun menambah bonus sampai 60%.
+- Satu lagu sekitar 70 detik dengan 50 gerak, dan temponya naik dari 100 ke 112 lalu 124 ketukan per menit. Kartu "Lompat!" muncul di bagian terakhir.
+- Lagunya bergaya koplo, disintesis langsung di peramban, dan melodinya disusun baru setiap main.
+
+## Lari Atap
+
+- Karaktermu berlari sendiri. Lompati celah dan pipa, jongkok di bawah jemuran, miring atau bergeser menjauhi antena. Panah di lantai dan di pojok layar menunjukkan gerak berikutnya.
+- Kecepatannya naik dari 20 sampai 45 km/jam dan jarak antar rintangan makin rapat. Nyawanya 3, dan jarak terjauhmu dicatat.
+- Berdua, kalian berlari bersebelahan melewati rintangan yang sama. Yang nyawanya habis lebih dulu kalah.
+
 ## Grafis
 
 Tombol "Grafis" di kanan bawah, bisa diganti kapan saja termasuk saat main. Pilihannya tersimpan di peramban.
@@ -88,7 +111,7 @@ Kalau gambarnya berat, resolusi turun sendiri. Kalau masih berat, tombolnya bert
 
 ## Papan ketik
 
-Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas untuk lob, panah bawah untuk pukulan potong. Balap Karung: spasi untuk melompat. Tebas Buah: gerakkan tetikus.
+Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas untuk lob, panah bawah untuk pukulan potong. Balap Karung: spasi untuk melompat. Tebas Buah: gerakkan tetikus. Bulu Tangkis: sama seperti tenis.
 
 ## Isi kode
 
@@ -104,7 +127,9 @@ Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah 
 | `js/ajang.js` | Dasar aturan semua game selain tenis, dan letak badan karakter |
 | `js/panggung.js` | Dasar gambar semua game selain tenis: lapangan, gerak karakter, kamera |
 | `js/mini.js` | Daftar game di lobi dan tampilan Tiru Pose |
-| `js/karung.js`, `js/kiper.js`, `js/tebas.js` | Aturan, gambar, dan tampilan tiap game |
+| `js/karung.js`, `js/kiper.js`, `js/tebas.js`, `js/lari.js` | Aturan, gambar, dan tampilan tiap game |
+| `js/bulu.js` | Bulu tangkis: aturan dan fisika kok di atas `sim.js`, dan lapangannya |
+| `js/joget.js` | Joget Atap: susunan gerak, penilaian, musik koplo, dan panggungnya |
 | `js/pose.js` | Mode Tiru Pose: daftar pose, penilaian, bentuk lubang, aturan |
 | `js/wall.js` | Gambar mode Tiru Pose: tembok, karakter yang meniru, kamera |
 | `js/scene.js` | Gambar 3D (three.js) |

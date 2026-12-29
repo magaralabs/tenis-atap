@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tenis Atap</title>
-<meta name="claude:search" content="Kumpulan game gerak 3D di atap rumah kampung dengan pemain hewan, untuk satu atau dua orang. HP dipakai sebagai kontrol lewat kode QR, atau webcam melacak gerak badan. Tenis: ayunkan HP atau lengan seperti raket. Tiru Pose: tiru bentuk lubang di tembok yang datang. Balap Karung: lompat di tempat sampai finis. Kiper Penalti: tepis bola atau tendang ke gawang teman. Tebas Buah: tebas buah yang terlempar dan hindari petasan. Motion-controlled party games, phone or webcam as controller: tennis, pose wall, sack race, penalty keeper, fruit slicing.">
+<meta name="claude:search" content="Kumpulan game gerak 3D di atap rumah kampung dengan pemain hewan, untuk satu atau dua orang. HP dipakai sebagai kontrol lewat kode QR, atau webcam melacak gerak badan. Tenis: ayunkan HP atau lengan seperti raket. Tiru Pose: tiru bentuk lubang di tembok yang datang. Balap Karung: lompat di tempat sampai finis. Kiper Penalti: tepis bola atau tendang ke gawang teman. Tebas Buah: tebas buah yang terlempar dan hindari petasan. Bulu Tangkis: smes, lob, dan netting dengan kok yang melambat di udara. Joget Atap: tiru gerak tepat di ketukan musik koplo. Lari Atap: lompat, jongkok, dan miring dari atap ke atap. Motion-controlled party games, phone or webcam as controller: tennis, pose wall, sack race, penalty keeper, fruit slicing, badminton, rhythm dance, rooftop runner.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700;800&display=swap">
 <style>
@@ -42,7 +42,7 @@ svg{display:block;width:100%;height:100%}
 #tiru-info{margin:0;font-size:15px;line-height:1.4}
 #tiru-info b{white-space:nowrap}
 [data-lb=pilih] #lobi>:not(#pilihan),[data-lb=atur] #pilihan{display:none!important}
-[data-gm=tenis] #tiru-info,.cam-saja :is(#cara,#lawan,#cam-kosong ellipse),#ly:not([data-gm=tenis]) :is(#panjang,#cam-tangan),.tanpa-lawan #lawan{display:none}
+.tanpa-ket #tiru-info,.cam-saja :is(#cara,#lawan,#cam-kosong ellipse),#ly:not([data-gm=tenis]) :is(#panjang,#cam-tangan),.tanpa-lawan #lawan{display:none}
 #cara{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--teal2);border-radius:14px;padding:5px}
 #cara button{background:transparent;color:var(--cream)}
 #cara [aria-pressed=true]{background:var(--cream);color:var(--ink)}
@@ -127,6 +127,10 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 .contoh line{stroke:var(--cream);stroke-linecap:round;transition:stroke .1s}
 .contoh .pas{stroke:#7dff6a}
 .siap .contoh{border-color:#7dff6a}
+.aba{height:clamp(64px,13vh,120px);border-radius:12px;background:#0f5259;border:4px solid transparent;display:grid;place-items:center}
+.aba svg{height:clamp(50px,10.5vh,100px);fill:var(--kuning)}
+.siap .aba{border-color:#7dff6a}.siap .aba svg{fill:#7dff6a}
+.runtun:empty{display:none}
 .bar{height:12px;border-radius:9px;background:#ffffff26;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#7dff6a;border-radius:9px}
 .tp small{font-size:13px;line-height:1}
 .titik{display:flex;gap:6px}.titik i{width:19px;height:19px;border-radius:50%;background:#ffffff26}.titik .gol{background:#7dff6a}.titik .gagal{background:var(--merah)}
@@ -136,7 +140,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 .sebelah .pa{left:32%}.sebelah .pb{display:block;left:68%}
 #ly:not([data-gm=tenis]) .pesan{font-size:clamp(18px,2.6vw,36px);white-space:normal;line-height:1.15;text-align:center;bottom:76px;width:60vw}
 #ly.sebelah:not([data-gm=tenis]) .pesan{width:29vw}
-@media(max-width:620px){#ly:not([data-gm=tenis]) #laju:not(:empty){top:276px;width:max-content;max-width:calc(100vw - 28px)}#ly:not([data-gm=tenis]) .pesan{bottom:136px}#ly.sebelah:not([data-gm=tenis]) .pesan{width:42vw}.sebelah .pa{left:26%}.sebelah .pb{left:74%}}
+@media(max-width:620px){#ly:not([data-gm=tenis]) #laju:not(:empty){top:294px;width:max-content;max-width:calc(100vw - 28px)}#ly:not([data-gm=tenis]) .pesan{bottom:136px}#ly.sebelah:not([data-gm=tenis]) .pesan{width:42vw}.sebelah .pa{left:26%}.sebelah .pb{left:74%}}
 @media(max-height:480px){.tp{gap:3px;width:150px;font-size:14px}.contoh{aspect-ratio:1.5}.tp>span{font-size:16px}}
 #besar{position:absolute;inset:17% 0 auto;text-align:center;opacity:0;pointer-events:none;display:grid;gap:6px;justify-items:center}
 #besar b{font:400 clamp(44px,8vw,104px)/1 var(--judul);color:#fff;text-shadow:0 5px 0 var(--teal2),0 0 2px var(--teal2)}
@@ -278,24 +282,27 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
     <span id="hp-siapa" hidden></span>
   </section>
 </main>
-<script src="js/faces.js?v=6b8acafb"></script>
-<script src="js/net.js?v=6b8acafb"></script>
-<script src="js/sound.js?v=6b8acafb"></script>
-<script src="js/sim.js?v=6b8acafb"></script>
-<script src="js/gerak.js?v=6b8acafb"></script>
-<script src="js/rig.js?v=6b8acafb"></script>
-<script src="js/look.js?v=6b8acafb"></script>
-<script src="js/ajang.js?v=6b8acafb"></script>
-<script src="js/panggung.js?v=6b8acafb"></script>
-<script src="js/pose.js?v=6b8acafb"></script>
-<script src="js/wall.js?v=6b8acafb"></script>
-<script src="js/scene.js?v=6b8acafb"></script>
-<script src="js/mini.js?v=6b8acafb"></script>
-<script src="js/karung.js?v=6b8acafb"></script>
-<script src="js/kiper.js?v=6b8acafb"></script>
-<script src="js/tebas.js?v=6b8acafb"></script>
-<script src="js/phone.js?v=6b8acafb"></script>
-<script src="js/cam.js?v=6b8acafb"></script>
-<script src="js/app.js?v=6b8acafb"></script>
+<script src="js/faces.js?v=b9516870"></script>
+<script src="js/net.js?v=b9516870"></script>
+<script src="js/sound.js?v=b9516870"></script>
+<script src="js/sim.js?v=b9516870"></script>
+<script src="js/gerak.js?v=b9516870"></script>
+<script src="js/rig.js?v=b9516870"></script>
+<script src="js/look.js?v=b9516870"></script>
+<script src="js/ajang.js?v=b9516870"></script>
+<script src="js/panggung.js?v=b9516870"></script>
+<script src="js/pose.js?v=b9516870"></script>
+<script src="js/wall.js?v=b9516870"></script>
+<script src="js/scene.js?v=b9516870"></script>
+<script src="js/mini.js?v=b9516870"></script>
+<script src="js/karung.js?v=b9516870"></script>
+<script src="js/kiper.js?v=b9516870"></script>
+<script src="js/tebas.js?v=b9516870"></script>
+<script src="js/bulu.js?v=b9516870"></script>
+<script src="js/joget.js?v=b9516870"></script>
+<script src="js/lari.js?v=b9516870"></script>
+<script src="js/phone.js?v=b9516870"></script>
+<script src="js/cam.js?v=b9516870"></script>
+<script src="js/app.js?v=b9516870"></script>
 </body>
 </html>

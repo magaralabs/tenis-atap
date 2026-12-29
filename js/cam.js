@@ -1,0 +1,107 @@
+// Webcam sebagai raket: melacak lengan satu atau dua orang (MediaPipe Pose, berjalan di perangkat ini).
+// Orang yang tampak di kiri layar (gambar dicerminkan) menjadi indeks 0, yang di kanan indeks 1.
+const camLen = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Satu pemain. Semua jarak dalam satuan lebar bahu, supaya tidak tergantung jauhnya dari kamera.
+class ArmSwing {
+  constructor(emit) { this.emit = emit; this.n = Math.floor(Math.random() * 1e6); this.sens = 1; this.reset(); }
+  reset() { this.h = [[], []]; this.unit = 0; this.armed = true; this.at = -9; this.cur = null; this.up = 0; this.seen = false; this.speed = 0; }
+  // t detik; p: titik pose dengan x sudah dikali rasio gambar; kiri-kanan tidak penting di sini
+  push(t, p) {
+    const ls = p[11], rs = p[12], ok = ls.v > .5 && rs.v > .5; this.seen = ok; if (!ok) { this.h = [[], []]; this.up = 0; return; }
+    const mid = { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 }, hip = p[23].v > .5 && p[24].v > .5 ? { x: (p[23].x + p[24].x) / 2, y: (p[23].y + p[24].y) / 2 } : null;
+    // Saat badan berputar, bahu terlihat menyempit; panjang badan menahan satuannya.
+    const u = Math.max(camLen(ls, rs), hip ? camLen(mid, hip) * .6 : 0, .02); this.unit = this.unit ? Math.max(u, this.unit * .985) : u;
+    let best = null;
+    [15, 16].forEach((k, i) => {
+      const w = p[k], h = this.h[i]; if (w.v < .25) { h.length = 0; return; }
+      h.push({ t, x: (w.x - mid.x) / this.unit, y: (w.y - mid.y) / this.unit }); while (h.length > 2 && t - h[0].t > .22) h.shift();
+      const n = h.length; if (n < 2) return; const a = h[n - 1], b = h[n - 2], c = h[n - 3], d1 = Math.max(.008, a.t - b.t); let s = camLen(a, b) / d1, from = b;
+      // Dua langkah searah: satu titik yang salah lacak tidak dihitung sebagai ayunan.
+      if (c && a.t - c.t < .16) { const d2 = Math.max(.008, b.t - c.t), s2 = camLen(b, c) / d2, dot = (a.x - b.x) * (b.x - c.x) + (a.y - b.y) * (b.y - c.y); s = dot > 0 && s2 > Math.max(1.4, s * .12) && s > Math.max(1.4, s2 * .12) && s < 60 ? camLen(a, c) / (a.t - c.t) : 0; from = c; } else if (d1 < .055) s = 0;
+      if (!best || s > best.s) best = { s, dx: a.x - from.x, dy: a.y - from.y };
+    });
+    const s = (best ? best.s : 0) * this.sens; this.speed = s;
+    if (this.cur) { if (s > this.cur.s) Object.assign(this.cur, best, { s }); if (t - this.at > .07) { this.emit(this.n, this.power(this.cur.s), this.loft(this.cur), true); this.cur = null; } }
+    else if (this.armed && s > 6.5) { this.armed = false; this.at = t; this.n++; this.cur = { ...best, s }; this.emit(this.n, this.power(s), this.loft(best), false); }
+    else if (!this.armed && t - this.at > .38 && s < 3.4) this.armed = true;
+    const top = p[0].y - this.unit * .15; this.up = p[15].v > .4 && p[16].v > .4 && p[15].y < top && p[16].y < top ? (this.up || t) : 0;
+  }
+  power(s) { return Math.round(Math.min(1, Math.max(.15, (s - 4) / 15)) * 100) / 100; }
+  loft(b) { const r = -b.dy / (Math.hypot(b.dx, b.dy) || 1); return Math.round(Math.sign(r) * Math.min(1, Math.max(0, (Math.abs(r) - .4) / .45)) * 100) / 100; }
+}
+
+class CamInput {
+  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f) => o.onSwing(i, n, p, l, f)), acted: false })); this.on = false; this.lag = .12; this.canvas = null; }
+  get dir() { return new URL('vendor/mediapipe/', document.baseURI).href; }
+  sens(v) { this.tracks.forEach((t) => { t.arm.sens = v; }); }
+
+  async start(people) {
+    this.people = people;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('tidak-ada');
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60, min: 15 }, facingMode: 'user' } });
+    const v = this.video = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = this.stream; await v.play();
+    this.stream.getVideoTracks()[0].addEventListener('ended', () => this.on && this.o.onEnd());
+    try { await this.load(); } catch (e) { this.stop(); throw e; }
+    this.on = true; this.tick();
+  }
+  // Unduh lebih dulu agar kemajuan terlihat; pustaka lalu memakainya dari cache.
+  async load() {
+    if (this.pose) return this.pose.setOptions({ numPoses: this.people });
+    const files = ['vision_wasm_internal.wasm', 'pose_landmarker_lite.task'], total = 19.6e6; let got = 0, model;
+    for (const f of files) { const r = await fetch(this.dir + f); if (!r.ok) throw new Error('unduh'); const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; if (f.endsWith('.task')) parts.push(value); this.o.onLoad(Math.min(99, Math.round(got / total * 100))); } if (parts.length) model = new Uint8Array(await new Blob(parts).arrayBuffer()); }
+    this.lib = await import(this.dir + 'vision_bundle.mjs'); this.model = model;
+    try { await this.make('GPU'); } catch (e) { await this.make('CPU'); }
+  }
+  async make(delegate) {
+    const old = this.pose; this.delegate = delegate; this.cost = []; this.pose = null;
+    this.pose = await this.lib.PoseLandmarker.createFromOptions({ wasmLoaderPath: this.dir + 'vision_wasm_internal.js', wasmBinaryPath: this.dir + 'vision_wasm_internal.wasm' }, { baseOptions: { modelAssetBuffer: this.model.slice(), delegate }, runningMode: 'VIDEO', numPoses: this.people, minPoseDetectionConfidence: .5, minTrackingConfidence: .4, minPosePresenceConfidence: .4 });
+    if (old) old.close();
+  }
+  async setPeople(n) { this.people = n; this.tracks.forEach((t) => { t.x = null; t.arm.reset(); }); if (this.pose) await this.pose.setOptions({ numPoses: n }); }
+  stop() { this.on = false; if (this.stream) this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; if (this.video) this.video.srcObject = null; this.tracks.forEach((t) => { t.x = null; t.arm.reset(); }); }
+
+  tick() {
+    if (!this.on) return; const v = this.video, next = (f) => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(f) : requestAnimationFrame(() => f(performance.now(), {})));
+    next((now, meta) => {
+      if (!this.on) return;
+      if (this.pose && v.videoWidth) {
+        const t0 = performance.now(), t = t0 <= this.last ? this.last + 1 : t0; this.last = t; let r = null;
+        try { r = this.pose.detectForVideo(v, t); } catch (e) { r = null; }
+        const end = performance.now(), age = meta && meta.captureTime ? (end - meta.captureTime) / 1000 : .06 + (end - t0) / 1000; this.lag += (Math.min(.17, Math.max(.05, age + .035)) - this.lag) * .1;
+        if (r) this.read(r.landmarks, (meta && meta.mediaTime) || t0 / 1000, v.videoWidth / v.videoHeight);
+        this.cost.push(end - t0); if (this.delegate === 'GPU' && this.cost.length === 24) { const m = this.cost.slice(8).sort((a, b) => a - b)[8]; if (m > 45) this.make('CPU').catch(() => {}); }
+        this.paint();
+      }
+      this.tick();
+    });
+  }
+
+  read(list, t, asp) {
+    const ps = list.map((l) => l.map((q) => ({ x: (1 - q.x) * asp, y: q.y, v: q.visibility === undefined ? 1 : q.visibility }))).map((p) => ({ p, x: (p[11].x + p[12].x) / 2, w: camLen(p[11], p[12]) }));
+    const T = this.tracks.slice(0, this.people), hit = [null, null]; for (const k of T) if (t - k.at > 1 || t < k.at) k.x = null;
+    if (this.people === 1) { ps.sort((a, b) => (T[0].x === null ? b.w - a.w : Math.abs(a.x - T[0].x) - Math.abs(b.x - T[0].x))); hit[0] = ps[0] || null; }
+    else { ps.sort((a, b) => a.x - b.x); const [A, B] = T;
+      if (ps.length > 1) { hit[0] = ps[0]; hit[1] = ps[1]; }
+      else if (ps.length) { const q = ps[0], da = A.x === null ? 1e9 : Math.abs(q.x - A.x), db = B.x === null ? 1e9 : Math.abs(q.x - B.x); hit[da === db ? (q.x < asp / 2 ? 0 : 1) : da < db ? 0 : 1] = q; } }
+    T.forEach((k, i) => {
+      const q = hit[i]; if (!q) { if (t - k.at > .3) { k.arm.seen = false; k.arm.up = 0; k.arm.h = [[], []]; } k.p = null; return; }
+      k.x = q.x; k.at = t; k.p = q.p; k.asp = asp; k.arm.push(t, q.p); k.hold = k.arm.up ? Math.min(1, (t - k.arm.up) / .9) : 0;
+      if (k.hold >= 1 && !k.acted) { k.acted = true; this.o.onAct(i); } else if (!k.hold) k.acted = false;
+    });
+    this.o.onSeen(T.map((k) => k.arm.seen));
+  }
+
+  paint() {
+    const c = this.canvas; if (!c) return; const v = this.video, x = c.getContext('2d'), W = c.width, H = Math.round(W * v.videoHeight / v.videoWidth); if (c.height !== H) c.height = H;
+    x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, W, H); x.restore(); if (this.people === 2) { x.fillStyle = '#ffffffb0'; x.fillRect(W / 2 - 1, 0, 2, H); }
+    this.tracks.slice(0, this.people).forEach((k, i) => {
+      if (!k.p) return; const P = (n) => [k.p[n].x / k.asp * W, k.p[n].y * H], col = ['#2fd6cb', '#ff6a5c'][i]; x.lineCap = x.lineJoin = 'round';
+      for (const [w, s] of [[9, '#0a3b43'], [5, col]]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); [[15, 13, 11, 12, 14, 16]].forEach((a) => a.forEach((n, j) => (j ? x.lineTo(...P(n)) : x.moveTo(...P(n))))); x.stroke(); }
+      for (const n of [15, 16]) { const [a, b] = P(n); x.beginPath(); x.arc(a, b, k.arm.speed > 6.5 ? 14 : 8, 0, 7); x.fillStyle = k.arm.speed > 6.5 ? '#ffd23f' : col; x.fill(); }
+      const [hx, hy] = P(0); x.font = '700 17px Figtree, sans-serif'; x.textAlign = 'center'; const s = 'P' + (i + 1), y = Math.max(20, hy - 34); x.fillStyle = '#0a3b43'; x.fillRect(hx - 17, y - 16, 34, 22); x.fillStyle = col; x.fillText(s, hx, y + 1);
+      if (k.hold) { x.fillStyle = '#ffd23f'; x.fillRect(0, i ? H - 7 : H - 7, W * k.hold, 7); }
+    });
+  }
+}
+if (typeof module !== 'undefined') module.exports = { ArmSwing, CamInput };

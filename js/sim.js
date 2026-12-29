@@ -48,7 +48,7 @@ class Sim {
     if (p.pend && sw.seq === p.pend.seq) { p.pend.power = Math.max(p.pend.power, pw); p.pend.loft = loft; return; }
     if (sw.seq !== undefined && sw.seq === p.seq) return;
     p.seq = sw.seq;
-    if (this.phase === 'ready' && this.server === side) { if (this.t - this.phT > .5) this.toss(); return; }
+    if (this.phase === 'ready' && this.server === side) { if (this.t - this.phT > .5) this.toss(!sw.quick); return; }
     const at = this.t - clamp(sw.lag || 0, 0, .18);
     if (this.phase === 'toss' && this.server === side) {
       const dt = this.tossHit - at;
@@ -72,11 +72,12 @@ class Sim {
 
   anim(p, kind, hitAt) { p.swing = { kind, t0: this.t, hit: hitAt }; this.cb('swing', { side: p.side, kind }); }
 
-  toss() {
+  // high: lemparan lewat ayunan dibuat lebih tinggi, supaya sempat mengambil ancang-ancang lagi
+  toss(high) {
     const b = this.ball, p = this.players[this.server];
     this.phase = 'toss'; this.phT = this.t; b.held = false; b.live = false;
-    b.x = p.x + .25 * sgn(p.side); b.y = 1.35; b.z = p.z - .45 * sgn(p.side); b.vx = 0; b.vz = 0; b.vy = 6;
-    this.tossHit = this.t + .74; this.cb('toss', { side: p.side });
+    b.x = p.x + .25 * sgn(p.side); b.y = 1.35; b.z = p.z - .45 * sgn(p.side); b.vx = 0; b.vz = 0; b.vy = high ? 8 : 6;
+    this.tossHit = this.t + (high ? 1.42 : .74); this.cb('toss', { side: p.side });
   }
 
   // Kecepatan awal agar bola mendarat di (tx,tz) setelah T detik; T diperpanjang sampai lolos net.

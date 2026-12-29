@@ -1,15 +1,25 @@
 # Tenis Atap
 
-Game tenis 3D di atap rumah kampung. Layar komputer atau TV jadi lapangan, HP jadi raket.
+Game tenis 3D di atap rumah kampung. Layar komputer atau TV jadi lapangan, HP atau webcam jadi raket.
 
-## Cara main
+## Main dengan HP
 
 1. Buka halaman game di laptop atau TV.
 2. Pindai kode QR dengan kamera HP, lalu tekan "Aktifkan sensor gerak".
 3. Ayunkan HP saat cincin kuning mengecil sampai pas di cincin putih.
 
 HP kedua yang memindai kode yang sama menjadi Pemain 2, dan layar terbagi dua.
-Tanpa HP: spasi untuk memukul, panah atas untuk lob, panah bawah untuk pukulan potong.
+
+## Main dengan webcam
+
+Pilih "Webcam" di lobi, lalu 1 atau 2 orang. Berdiri 2–3 meter dari kamera dan ayunkan lengan.
+Orang di kiri layar menjadi Pemain 1, di kanan Pemain 2. Angkat kedua tangan untuk mulai.
+Servis: ayun sekali untuk melempar bola, ayun lagi untuk memukul.
+Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam juga bisa melawan satu orang dengan HP.
+
+## Papan ketik
+
+Spasi untuk memukul, panah atas untuk lob, panah bawah untuk pukulan potong.
 
 ## Isi kode
 
@@ -18,10 +28,13 @@ Tanpa HP: spasi untuk memukul, panah atas untuk lob, panah bawah untuk pukulan p
 | `index.html` | Tampilan layar dan HP |
 | `js/app.js` | Lobi, papan skor, penghubung HP dan permainan |
 | `js/phone.js` | HP sebagai raket, pendeteksi ayunan |
+| `js/cam.js` | Webcam sebagai raket, pelacak lengan satu atau dua orang |
 | `js/net.js` | Sambungan HP ke layar (WebRTC lewat PeerJS) |
 | `js/sim.js` | Fisika bola, waktu ayunan, lawan komputer, skor |
 | `js/scene.js` | Gambar 3D (three.js) |
 | `js/sound.js` | Suara dan musik yang disintesis |
 | `js/faces.js` | Karakter dan tingkat lawan |
 
-Tidak perlu proses build. Sensor gerak HP hanya jalan lewat HTTPS.
+`vendor/mediapipe` berisi MediaPipe Tasks Vision 1.5.0 dan model Pose Landmarker Lite dari Google (lisensi Apache 2.0, lihat `LICENSE` dan `NOTICE` di folder itu). Baru diunduh saat webcam dinyalakan.
+
+Tidak perlu proses build. Sensor gerak HP dan webcam hanya jalan lewat HTTPS.

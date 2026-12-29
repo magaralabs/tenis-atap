@@ -127,11 +127,21 @@ async function screenApp() {
   $('#mulai').onclick = begin; $('#lagi').onclick = again; $('#ke-lobi').onclick = lobby; $('#keluar').onclick = lobby; $('#jeda-lobi').onclick = lobby;
   $('#jeda-lanjut').onclick = resume;
   $('#suara').onclick = (e) => { Sound.unlock(); Sound.mute(Sound.on); e.currentTarget.setAttribute('aria-pressed', !Sound.on); e.currentTarget.textContent = Sound.on ? 'Suara: nyala' : 'Suara: mati'; };
+  // Tingkat grafis: disimpan di peramban, bisa diganti kapan saja
+  const GKEY = 'tenis-atap-grafis', gm = $('#menu-grafis'), gb = $('#grafis'), gl = world.R.getContext(), able = (i) => i < 2 || (world.R.capabilities.isWebGL2 && (i < 3 || !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))));
+  let gfx = 1; const gSay = (t = '') => { $('#menu-grafis p').textContent = t; gb.textContent = 'Grafis: ' + LOOKS[gfx].name + (t ? ' (berat)' : ''); };
+  gm.innerHTML = LOOKS.map((l, i) => `<button type="button" role="radio" data-g="${i}"${able(i) ? '' : ' disabled'}>${l.name}<small>${able(i) ? l.note : 'Tidak didukung kartu grafis ini'}</small></button>`).join('') + '<p role="status"></p>';
+  const gOpen = (o) => { gm.hidden = !o; gb.setAttribute('aria-expanded', o); };
+  const gSet = (i, save) => { gfx = i; if (save) try { localStorage.setItem(GKEY, i); } catch (e) {} for (const b of gm.querySelectorAll('button')) b.setAttribute('aria-checked', +b.dataset.g === i); gb.textContent = 'Memasang…'; requestAnimationFrame(() => setTimeout(() => { if (gfx !== i) return; try { world.setLook(i); gSay(); } catch (e) { console.error(e); if (i > 1) gSet(1); } })); };
+  world.onSlow = () => { if (gfx > 0) gSay(camIn() ? 'Komputer ini kewalahan, jadi gerakan di webcam ikut terlambat. Pilih tingkat yang lebih ringan.' : 'Komputer ini kewalahan. Pilih tingkat yang lebih ringan supaya ayunan terasa cepat.'); };
+  gb.onclick = () => { Sound.click(); gOpen(gm.hidden); }; gm.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; Sound.click(); gSet(+b.dataset.g, true); };
+  addEventListener('pointerdown', (e) => { if (!gm.hidden && !e.target.closest('#alat')) gOpen(false); });
+  { let g = 1; try { g = +(localStorage.getItem(GKEY) ?? 1); } catch (e) {} if (!LOOKS[g] || !able(g)) g = 1; if (g !== 1) gSet(g); else { for (const b of gm.querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.g === '1'); gSay(); } }
   $('#penuh').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); };
   addEventListener('pointerdown', () => Sound.unlock());
   addEventListener('keydown', (e) => {
     if (e.repeat || phase !== 'play') return; const k = e.code; if (!['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(k)) return; e.preventDefault(); Sound.unlock();
-    if (k === 'Escape') return lobby(); if (!paused) sim.swing(0, { power: k === 'ArrowUp' ? .35 : .62, loft: k === 'ArrowUp' ? .8 : k === 'ArrowDown' ? -.7 : 0, dir: k === 'ArrowLeft' ? -.55 : k === 'ArrowRight' ? .55 : 0, seq: 'k' + ++keySeq, quick: true });
+    if (k === 'Escape' && !gm.hidden) return gOpen(false); if (k === 'Escape') return lobby(); if (!paused) sim.swing(0, { power: k === 'ArrowUp' ? .35 : .62, loft: k === 'ArrowUp' ? .8 : k === 'ArrowDown' ? -.7 : 0, dir: k === 'ArrowLeft' ? -.55 : k === 'ArrowRight' ? .55 : 0, seq: 'k' + ++keySeq, quick: true });
   });
   $('#lapangan').addEventListener('pointerdown', (e) => { if (phase === 'play' && !slots[0] && !paused) sim.swing(0, { power: .62, dir: clamp((e.clientX / innerWidth - .5) * 2, -1, 1) * .7, seq: 'k' + ++keySeq, quick: true }); });
 

@@ -78,8 +78,13 @@ svg{display:block;width:100%;height:100%}
 .utama:active{translate:0 4px;box-shadow:0 1px 0 #8f2119}
 #papan-ketik{font-size:14px;margin:0}
 kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);border-radius:5px;padding:3px 6px}
-#alat{position:absolute;right:14px;bottom:14px;display:flex;gap:8px;z-index:3}
-#alat button{background:#0a3b43d9;color:var(--cream);font-size:14px;min-height:44px}
+#alat{position:absolute;right:14px;bottom:14px;max-width:calc(100% - 28px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;z-index:3}
+#alat>button{background:#0a3b43d9;color:var(--cream);font-size:14px;min-height:44px;white-space:nowrap}
+#menu-grafis{position:absolute;right:0;bottom:calc(100% + 8px);width:min(310px,calc(100vw - 28px));padding:6px;border-radius:16px;background:#0a3b43f5;color:var(--cream);box-shadow:0 10px 30px #0006}
+#menu-grafis button{display:block;width:100%;min-height:52px;padding:8px 14px;border-radius:11px;background:none;color:inherit;text-align:left;font-size:16px;line-height:1.25;box-shadow:none}
+#menu-grafis button small{display:block;font:400 13.5px/1.35 Figtree,sans-serif;opacity:.85}
+#menu-grafis button[aria-checked=true]{background:var(--cream);color:#0a3b43}
+#menu-grafis p{margin:6px 14px 8px;font-size:13.5px;line-height:1.4}#menu-grafis p:empty{display:none}
 #ly:not([data-ph=play]) #keluar{display:none}
 #hud{display:none}
 [data-ph=play] #hud{display:block}
@@ -115,6 +120,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 #hasil-wajah{width:128px}
 .kartu .qr{width:170px;background:#fff;padding:12px;border-radius:14px}
 @media(max-width:760px){#lobi{padding-bottom:84px}#papan div{grid-template-columns:30px minmax(58px,auto) 11px 26px 46px;font-size:15px}#papan svg{width:30px;height:30px}#kmh{top:auto;bottom:70px;font-size:22px}#lobi{box-shadow:none;background:#0f5259f2}}
+@media(max-width:520px){#lobi{padding-bottom:116px}#alat{gap:6px}#alat>button{font-size:13px;padding:8px 10px}}
 @media(max-aspect-ratio:1/1){.dua::after{inset:calc(50% - 3px) 0 auto;width:auto;height:6px}.dua .pa{left:50%;bottom:54%}.dua .pb{left:50%;bottom:8%}}
 
 /* ---- HP ---- */
@@ -195,7 +201,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
   <section id="hasil" class="kartu" hidden><div id="hasil-wajah"></div><h2></h2><p></p><p id="hasil-cam" hidden>Angkat kedua tangan untuk lanjut.</p><button type="button" id="lagi" class="utama">Main lagi</button><button type="button" id="ke-lobi">Kembali ke lobi</button></section>
   <section id="jeda" class="kartu" hidden><h2></h2><p id="jeda-teks"></p><div class="qr"></div><button type="button" id="jeda-lanjut" class="utama">Lanjutkan</button><button type="button" id="jeda-lobi">Kembali ke lobi</button></section>
   <canvas id="cam-hud" width="320" height="240" hidden></canvas>
-  <div id="alat"><claude-share></claude-share><button type="button" id="keluar">Ke lobi</button><button type="button" id="suara" aria-pressed="false">Suara: nyala</button><button type="button" id="penuh">Layar penuh</button></div>
+  <div id="alat"><claude-share></claude-share><button type="button" id="keluar">Ke lobi</button><button type="button" id="grafis" aria-expanded="false" aria-controls="menu-grafis">Grafis: Sedang</button><button type="button" id="suara" aria-pressed="false">Suara: nyala</button><button type="button" id="penuh">Layar penuh</button><div id="menu-grafis" role="radiogroup" aria-label="Tingkat grafis" hidden></div></div>
 </main>
 
 <main id="hp" hidden>
@@ -232,6 +238,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 <script src="js/sound.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/rig.js"></script>
+<script src="js/look.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/phone.js"></script>
 <script src="js/cam.js"></script>

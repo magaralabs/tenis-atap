@@ -32,6 +32,19 @@ Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam j
 - Ayunan ke atas memberi topspin, atau lob kalau pelan. Ayunan ke bawah memotong bola.
 - Waktu ayunan menentukan kena atau tidaknya bola dan ketepatannya.
 
+## Grafis
+
+Tombol "Grafis" di kanan bawah, bisa diganti kapan saja termasuk saat main. Pilihannya tersimpan di peramban.
+
+| Tingkat | Tampilan |
+| --- | --- |
+| Rendah | Gaya kartun tanpa bayangan, paling ringan |
+| Sedang | Gaya kartun dengan bayangan (bawaan) |
+| Tinggi | Cahaya langit, awan, pohon, gedung, dan bahan yang nyata |
+| Realistis | Tinggi ditambah bulu, bayangan sudut, pendar lampu, dan latar yang kabur seperti kamera |
+
+Kalau gambarnya berat, resolusi turun sendiri. Kalau masih berat, tombolnya bertuliskan "(berat)". Webcam memakai kartu grafis yang sama, jadi pilih tingkat lebih ringan kalau gerakan terasa terlambat.
+
 ## Papan ketik
 
 Spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas untuk lob, panah bawah untuk pukulan potong.
@@ -47,6 +60,7 @@ Spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas un
 | `js/net.js` | Sambungan HP ke layar (WebRTC lewat PeerJS) |
 | `js/sim.js` | Fisika bola, waktu ayunan, lawan komputer, skor |
 | `js/scene.js` | Gambar 3D (three.js) |
+| `js/look.js` | Tingkat grafis: cahaya, langit, corak bahan, bulu, efek kamera |
 | `js/sound.js` | Suara dan musik yang disintesis |
 | `js/faces.js` | Karakter dan tingkat lawan |
 

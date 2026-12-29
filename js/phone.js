@@ -56,10 +56,12 @@ function phoneApp(startCode) {
   let oT = 0;
   // iPhone/iPad melaporkan arah gravitasi terbalik dari Android
   const flip = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? -1 : 1;
-  det.flip = flip;
+  det.flip = flip; const att = new PhoneAttitude(flip); let qT = 0;
   function onMotion(e) {
     const t = e.timeStamp ? e.timeStamp / 1000 : performance.now() / 1000; motion = true;
     det.push(t, e.acceleration, e.accelerationIncludingGravity, e.rotationRate);
+    att.push(t, e.accelerationIncludingGravity, e.rotationRate);
+    if (net && S && (S.ph === 'play' || S.ph === 'over') && t - qT > (net.kind === 'room' ? .066 : .024)) { const q = att.q; if (q) { qT = t; net.set({ q: q.map((v) => Math.round(v * 1000) / 1000) }); } }
     const u = det.up; if (u && net && S && S.ph === 'lobby' && t - oT > .07) { oT = t; const x = u.x * flip, y = u.y * flip, z = u.z * flip; net.set({ o: [Math.round(Math.atan2(-x, y) * 57.3), Math.round(Math.atan2(z, Math.hypot(x, y)) * 57.3)] }); }
   }
   let perms = null, permState = '', permsReady = null;
@@ -77,7 +79,7 @@ function phoneApp(startCode) {
       ready(true);
     } catch (e) { b.disabled = false; noMotion(); }
   }
-  function ready(m) { show('hp-raket'); $('#hp-raket').classList.toggle('usap', !m); $('#hp-mode').textContent = m ? 'Ayunkan HP seperti raket' : 'Usap layar untuk memukul'; if (net) net.set({ ok: 1 }); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); render(); }
+  function ready(m) { att.centre(); $('#hp-lurus').hidden = !m; show('hp-raket'); $('#hp-raket').classList.toggle('usap', !m); $('#hp-mode').textContent = m ? 'Ayunkan HP seperti raket' : 'Usap layar untuk memukul'; if (net) net.set({ ok: 1 }); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); render(); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); });
   $('#aktifkan').onclick = enable; $('#usap-saja').onclick = () => { Sound.unlock(); ready(false); };
 
@@ -90,7 +92,8 @@ function phoneApp(startCode) {
   // --- tampilan
   $('#pilih').innerHTML = CHARS.map((c, i) => `<button type="button" id="c-${c.id}" aria-label="${c.name}, ${c.kind}">${face(i)}<span>${c.name}</span></button>`).join('');
   [...$('#pilih').children].forEach((b, i) => { b.onclick = () => { char = i; Sound.unlock(); Sound.click(); net && net.set({ c: i }); render(); }; });
-  $('#hp-foe').onclick = () => cmd('foe'); $('#hp-len').onclick = () => cmd('len'); $('#hp-aksi').onclick = () => cmd('act');
+  $('#hp-foe').onclick = () => cmd('foe'); $('#hp-len').onclick = () => cmd('len'); $('#hp-aksi').onclick = () => { att.centre(); cmd('act'); };
+  $('#hp-lurus').onclick = () => { att.centre(); Sound.click(); if (navigator.vibrate) navigator.vibrate(30); };
   $('#hp-sens').onclick = (e) => { const o = [[1, 'Normal'], [1.35, 'Peka'], [.75, 'Kuat']], i = (o.findIndex((x) => x[0] === det.sens) + 1) % 3; det.sens = o[i][0]; e.currentTarget.querySelector('b').textContent = o[i][1]; };
   const buzz = (p) => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 

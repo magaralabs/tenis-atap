@@ -35,6 +35,8 @@ svg{display:block;width:100%;height:100%}
 #cam-bingkai{border-radius:12px;overflow:hidden;background:#dcebe6}
 #cam-bingkai canvas{display:block;width:100%;height:auto}
 #cam-orang{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#cam-tangan{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:6px}
+#cam-tangan button{padding:6px;background:#dcebe6;font-size:14px;line-height:1.2}
 #cam-orang button{padding:6px;background:#dcebe6;font-size:15px}
 #cam-orang [aria-pressed=true]{background:var(--kuning)}
 #cam-status{font-size:14px;line-height:1.35;margin:8px 0;min-height:4em}
@@ -166,6 +168,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
       <div id="cam-bingkai"><canvas id="cam-lobi" width="320" height="240" hidden></canvas><svg id="cam-kosong" viewBox="0 0 120 90" aria-hidden="true"><rect width="120" height="90" fill="#dcebe6"/><circle cx="60" cy="30" r="12" fill="#1b8a86"/><path d="M39 90V60q0-14 21-14t21 14v30z" fill="#1b8a86"/><path d="M42 55 22 34M78 55 99 30" stroke="#1b8a86" stroke-width="9" stroke-linecap="round"/><ellipse cx="105" cy="18" rx="9" ry="11" fill="none" stroke="#e2402f" stroke-width="4"/></svg></div>
       <div>
         <div id="cam-orang" role="group" aria-label="Jumlah orang"><button type="button" id="cam-1" aria-pressed="true">1 orang</button><button type="button" id="cam-2" aria-pressed="false">2 orang</button></div>
+        <div id="cam-tangan"><button type="button" id="cam-t0"></button><button type="button" id="cam-t1" hidden></button></div>
         <p id="cam-status" role="status"></p>
         <button type="button" id="cam-nyala">Nyalakan webcam</button>
       </div>
@@ -219,6 +222,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
     <div id="raket"><div id="hp-pesan"></div><div id="kepala"><div id="raket-wajah"></div></div></div>
     <p id="hp-mode"></p>
     <button type="button" id="hp-aksi" class="utama" disabled>Mulai main</button>
+    <button type="button" id="hp-lurus" class="sepi">Raket miring? Arahkan HP ke layar, lalu ketuk ini</button>
     <button type="button" id="hp-sens" class="sepi">Kepekaan ayunan: <b>Normal</b></button>
     <span id="hp-siapa" hidden></span>
   </section>
@@ -227,6 +231,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 <script src="js/net.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/rig.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/phone.js"></script>
 <script src="js/cam.js"></script>

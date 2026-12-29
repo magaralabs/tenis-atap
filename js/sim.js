@@ -53,7 +53,7 @@ class Sim {
     if (p.pend && sw.seq === p.pend.seq) { p.pend.power = Math.max(p.pend.power, pw); p.pend.loft = loft; p.pend.dir = dir; return; }
     if (sw.seq !== undefined && sw.seq === p.seq) return;
     p.seq = sw.seq;
-    if (this.phase === 'ready' && this.server === side) { if (this.t - this.phT > .5) this.toss(!sw.quick); return; }
+    if (this.phase === 'ready' && this.server === side) { if (this.t - this.phT > .5) { if (sw.lob) this.cb('timing', { side, text: sw.lob }); else this.toss(!sw.quick); } return; }
     const at = this.t - clamp(sw.lag || 0, 0, .18);
     if (this.phase === 'toss' && this.server === side) {
       const dt = this.tossHit - at;
@@ -74,6 +74,9 @@ class Sim {
     }
     this.anim(p, 'fh', this.t + .08);
   }
+
+  // Lemparan servis dengan tangan yang bebas (webcam)
+  throwUp(side) { if (this.phase === 'ready' && this.server === side && this.t - this.phT > .35) this.toss(true); }
 
   anim(p, kind, hitAt) { p.swing = { kind, t0: this.t, hit: hitAt }; this.cb('swing', { side: p.side, kind }); }
 

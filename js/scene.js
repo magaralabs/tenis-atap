@@ -5,6 +5,7 @@ const STAGES = {
   malam: { top: '#0b1030', mid: '#27306b', low: '#7a4b86', sun: '#b9c8ff', sunI: .75, hemi: '#7f8fe0', ground: '#4a3350', hemiI: .62, fog: '#33305f', sunPos: [12, 26, 10], court: '#1c6a9a', out: '#a4412f', win: 1, disc: '#f4f1dd' },
 };
 
+const ARM1 = .31, ARM2 = .33; // panjang lengan atas dan bawah
 class World {
   constructor(canvas) {
     const R = this.R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -16,7 +17,7 @@ class World {
     const sun = this.sun = new THREE.DirectionalLight('#fff', 1.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 1, far: 80 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     this.S.add(sun, sun.target);
-    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = [];
+    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = []; this.live = [null, null];
     this.sky(); this.court(); this.town(); this.props(); this.ballKit();
     this.stage('pagi'); this.t = 0;
   }
@@ -166,9 +167,14 @@ class World {
     // kaki
     P.legs = [-1, 1].map((e) => { const l = new THREE.Group(); l.position.set(e * .17, .42, 0); g.add(l); this.mesh(new THREE.CylinderGeometry(.075, .07, .34, 12), id === 'jago' ? '#ffb81c' : c.color, 0, -.17, 0, l); S(.12, .95, .62, 1.45, '#ffffff', 0, -.35, -.05, l); this.mesh(new THREE.BoxGeometry(.2, .05, .32), c.shirt, 0, -.4, -.05, l); return l; });
     // lengan
-    const arm = (e) => { const s = new THREE.Group(); s.position.set(e * .33, .42, 0); body.add(s); const a = new THREE.Group(); s.add(a); if (id === 'jago') S(.2, 1.5, .5, .95, c.dark, e * .2, 0, 0, a); else this.mesh(new THREE.CylinderGeometry(.068, .06, .4, 12).rotateZ(Math.PI / 2), c.color, e * .2, 0, 0, a); S(.09, 1, 1, 1, id === 'jago' ? c.light : c.color, e * .43, 0, 0, a); s.a = a; return s; };
-    P.L = arm(-1); P.Rr = arm(1);
-    const rk = P.racket = new THREE.Group(); rk.position.x = .46; P.Rr.a.add(rk); this.mesh(new THREE.CylinderGeometry(.034, .04, .36, 10).rotateZ(Math.PI / 2), '#26323f', .13, 0, 0, rk); const fr = this.mesh(new THREE.TorusGeometry(.235, .032, 10, 36).scale(1.25, 1, 1), c.shirt === '#c8323c' ? '#ffd23f' : '#e8372c', .58, 0, 0, rk); fr.castShadow = true;
+    const arm = (e) => {
+      const a = new THREE.Group(), f = new THREE.Group(); a.position.set(e * .36, .43, 0); body.add(a); f.position.x = e * ARM1; a.add(f);
+      if (id === 'jago') { S(.2, 1, .48, .9, c.dark, e * .13, 0, 0, a); S(.2, 1.05, .42, .85, c.dark, e * .15, 0, 0, f); }
+      else { this.mesh(new THREE.CylinderGeometry(.066, .066, ARM1, 12).rotateZ(Math.PI / 2), c.color, e * ARM1 / 2, 0, 0, a); S(.066, 1, 1, 1, c.color, 0, 0, 0, a); S(.067, 1, 1, 1, c.color, 0, 0, 0, f); this.mesh(new THREE.CylinderGeometry(.064, .064, ARM2, 12).rotateZ(Math.PI / 2), c.color, e * ARM2 / 2, 0, 0, f); }
+      S(.09, 1, 1, 1, id === 'jago' ? c.light : c.color, e * ARM2, 0, 0, f); const V = () => new THREE.Vector3(e, 0, 0); return { a, f, e, w: 0, su: V(), sf: V(), lu: V(), lf: V(), hand: new THREE.Vector3() };
+    };
+    P.arms = [arm(-1), arm(1)]; P.ang = { ay: .35, az: -.35, ax: 0, bx: 0, ly: .4, lz: -.5 }; P.wb = 0; P.main = 1; P.lq = new THREE.Quaternion(); P.n = new THREE.Vector3(0, 0, -1); P.off = new THREE.Vector3(); P.from = new THREE.Vector3(); P.tip = new THREE.Vector3();
+    const rk = P.racket = new THREE.Group(); body.add(rk); this.mesh(new THREE.CylinderGeometry(.034, .04, .36, 10).rotateZ(Math.PI / 2), '#26323f', .13, 0, 0, rk); const fr = this.mesh(new THREE.TorusGeometry(.235, .032, 10, 36).scale(1.25, 1, 1), c.shirt === '#c8323c' ? '#ffd23f' : '#e8372c', .58, 0, 0, rk); fr.castShadow = true;
     if (!this.strM) { const q = document.createElement('canvas'); q.width = q.height = 64; const x = q.getContext('2d'); x.strokeStyle = '#fff'; x.lineWidth = 2; for (let i = 4; i < 64; i += 8) { x.moveTo(i, 0); x.lineTo(i, 64); x.moveTo(0, i); x.lineTo(64, i); } x.stroke(); this.strM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(q), transparent: true, side: THREE.DoubleSide, opacity: .85 }); }
     const st = new THREE.Mesh(new THREE.CircleGeometry(.23, 28).scale(1.25, 1, 1), this.strM); st.position.x = .58; rk.add(st);
     g.scale.setScalar(1.22); return P;
@@ -187,19 +193,62 @@ class World {
       else if (w.kind === 'fh') { ay = u < -.09 ? lerp(-.1, -1.35, pre) : lerp(-1.35, 2.35, e); az = u < 0 ? -.12 : .35 * e; tw = u < -.09 ? -.55 * pre : lerp(-.55, .75, e); }
       else { ay = u < -.09 ? lerp(1.4, 2.75, pre) : lerp(2.75, -.45, e); az = u < 0 ? -.1 : .3 * e; tw = u < -.09 ? .7 * pre : lerp(.7, -.6, e); }
     } else if (plan && sim.phase === 'rally' && !plan.done) { const q = clamp(1 - (plan.at - t) / .9, 0, 1); if (plan.kind === 'smash') { az = lerp(-.35, 1.2, q); ax = .7 * q; } else if (plan.fh > 0) { ay = lerp(.35, -1.1, q); az = -.15; tw = -.45 * q; } else { ay = lerp(.35, 2.5, q); az = -.12; tw = .6 * q; } }
-    let ly = .4, lz = -.5; if (sim.phase === 'toss' && sim.server === P.side) { lz = -1.7; ly = .9; }
+    let ly = .4, lz = -.5;
     if (sim.phase === 'after' || sim.phase === 'over') { if (p.mood === 'win') { const j = Math.abs(Math.sin(t * 7)); bodyY += j * .28; az = 1.2 + Math.sin(t * 14) * .2; ay = .2; ax = 0; lz = -1.4; P.legs.forEach((l) => l.position.y += j * .24); } else if (p.mood === 'lose') { lean = -.32; az = -1.1; lz = 1.1; } }
-    const q = 1 - Math.exp(-dt * 34), A = P.Rr, B = P.body; A.rotation.y += (ay - A.rotation.y) * q; A.a.rotation.z += (az - A.a.rotation.z) * q; A.a.rotation.x += (ax - A.a.rotation.x) * q; A.rotation.x += (ax * .9 - A.rotation.x) * q;
-    P.L.rotation.y += (-ly - P.L.rotation.y) * q; P.L.a.rotation.z += (lz - P.L.a.rotation.z) * q; B.rotation.y += (tw - B.rotation.y) * q; B.rotation.x += (lean - B.rotation.x) * q * .5; B.rotation.z = -p.vx * s * .035; B.position.y += (bodyY - B.position.y) * Math.min(1, dt * 25);
+    const rig = this.live[P.side], q = 1 - Math.exp(-dt * 34), B = P.body, E = P.ang; for (const [k, v] of [['ay', ay], ['az', az], ['ax', ax], ['bx', ax * .9], ['ly', ly], ['lz', lz]]) E[k] += (v - E[k]) * q;
+    P.wb += ((rig ? 1 : 0) - P.wb) * (1 - Math.exp(-dt * 9)); if (rig) { tw = lerp(tw, rig.yaw, P.wb); lean *= 1 - P.wb; }
+    B.rotation.y += (tw - B.rotation.y) * q; B.rotation.x += (lean - B.rotation.x) * q * .5; B.rotation.z = -p.vx * s * .035; B.position.y += (bodyY - B.position.y) * Math.min(1, dt * 25);
+    this.arms(P, p, sim, dt, rig);
     const b = sim.ball, dx = (b.x - p.x) * s, dz = Math.max(.6, (p.z - b.z) * s); P.head.rotation.y += (clamp(-Math.atan2(dx, dz), -1, 1) - tw * .8 - P.head.rotation.y) * Math.min(1, dt * 10); P.head.rotation.x = p.mood === 'lose' ? .35 : clamp((b.y - 1.4) * .05, -.2, .4); if (P.tail) P.tail.rotation.y = Math.sin(t * 4 + P.side) * .22;
+  }
+
+  // Titik di badan karakter -> titik di lapangan
+  out(P, v) { return v.applyQuaternion(P.body.quaternion).add(P.body.position).multiplyScalar(P.g.scale.x).applyQuaternion(P.g.quaternion).add(P.g.position); }
+
+  // Lengan karakter. Kalau gerak pemain asli terbaca (rig), lengan mengikutinya persis; kalau tidak, memakai animasi.
+  arms(P, p, sim, dt, rig) {
+    const V3 = THREE.Vector3, Q4 = THREE.Quaternion, E = P.ang, inv = P.body.quaternion.clone().invert(), q = 1 - Math.exp(-dt * 34), k = 1 - Math.exp(-dt * 40), eul = (x, y, z) => new Q4().setFromEuler(new THREE.Euler(x, y, z)), t = sim.t;
+    if (rig) P.main = rig.main; const main = P.main, A = P.arms[main], O = P.arms[1 - main], flip = main ? 1 : -1;
+    // animasi: lengan raket
+    const qs = eul(E.bx, E.ay, 0).multiply(eul(E.ax, 0, E.az)); A.su.set(1, 0, 0).applyQuaternion(qs); A.su.x *= flip; A.sf.copy(A.su); if (!main) { qs.set(qs.x, -qs.y, -qs.z, qs.w).multiply(eul(0, Math.PI, 0)); }
+    // animasi: tangan satunya. Saat servis memegang bola di depan perut, lalu mengayun ke atas seperti melempar.
+    const u = new V3(), f = new V3(), serving = sim.server === P.side;
+    if (serving && sim.phase === 'ready') { u.set(-.6, -.75, -.3); f.set(-.45, .1, -.9); }
+    else if (serving && sim.phase === 'toss' && t < sim.tossHit - .12) { const g = clamp((t - sim.phT) / .24, 0, 1), a = lerp(-.75, 1.36, 1 - (1 - g) ** 2); u.set(-.55, Math.sin(a), -Math.cos(a)); f.set(-.18, Math.sin(a + .15), -Math.cos(a + .15)); }
+    else { u.set(-1, 0, 0).applyQuaternion(eul(0, -E.ly, 0).multiply(eul(0, 0, E.lz))); f.copy(u); }
+    u.x *= flip; f.x *= flip; O.su.lerp(u.normalize(), q).normalize(); O.sf.lerp(f.normalize(), q).normalize();
+    // campur dengan gerak asli
+    P.arms.forEach((a, i) => {
+      const r = rig && rig.arms[i]; a.w += ((r ? 1 : 0) - a.w) * (1 - Math.exp(-dt * 12)); if (r) { if (a.w < .2) { a.lu.set(...r.u); a.lf.set(...r.f); } else { a.lu.lerp(u.set(...r.u), k).normalize(); a.lf.lerp(u.set(...r.f), k).normalize(); } }
+      const d1 = a.lu.clone().applyQuaternion(inv).lerp(a.su, 1 - a.w).normalize(), d2 = a.lf.clone().applyQuaternion(inv).lerp(a.sf, 1 - a.w).normalize(), ex = new V3(a.e, 0, 0);
+      a.a.quaternion.setFromUnitVectors(ex, d1); a.f.quaternion.copy(a.a.quaternion).invert().multiply(new Q4().setFromUnitVectors(ex, d2));
+      a.hand.copy(a.a.position).addScaledVector(d1, ARM1).addScaledVector(d2, ARM2);
+    });
+    // raket: HP memberi posisi utuh; webcam memberi arahnya, mukanya dijaga menghadap net
+    if (rig && rig.q) P.lq.slerp(new Q4(...rig.q), A.w < .2 ? 1 : k);
+    else if (rig && rig.r) { const d = u.set(...rig.r), n = P.n, ref = new V3(0, 0, -1).addScaledVector(d, d.z); n.addScaledVector(d, -n.dot(d)); if (n.lengthSq() < 1e-4) n.set(d.y, -d.x, 0); n.normalize(); n.addScaledVector(ref, (n.dot(ref) < 0 ? -1 : 1) * Math.min(1, dt * 7)).normalize(); P.lq.slerp(new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, new V3().crossVectors(n, d), n)), A.w < .2 ? 1 : k); }
+    const rq = qs.premultiply(P.body.quaternion).slerp(P.lq, A.w), d = new V3(1, 0, 0).applyQuaternion(rq), hy = A.hand.clone().applyQuaternion(P.body.quaternion).y + P.body.position.y, low = (.05 - hy) / .9;
+    if (d.y < low) { const m = clamp(low, -.98, .3), h = new V3(d.x, 0, d.z - .12), g = h.setLength(Math.sqrt(1 - m * m)); g.y = m; rq.premultiply(new Q4().setFromUnitVectors(d, g)); d.copy(g); } // raket tidak menembus lantai
+    P.racket.quaternion.copy(inv).multiply(rq); P.racket.position.copy(A.hand); P.tip.set(.58, 0, 0).applyQuaternion(P.racket.quaternion).add(A.hand);
+    // Badan melangkah ke arah bola supaya raket mengenainya, tanpa mengubah gerak tangan.
+    P.g.position.z += sgn(P.side) * .85 * P.wb; // orang memukul bola di depan badannya
+    const tip = this.out(P, P.tip), want = new V3(), h = p.pend, c = p.plan || sim.ball; if (rig && h) {
+      if (P.hitAt !== h.at) { P.hitAt = h.at; P.from.copy(P.off); P.hitT = t; }
+      const e = clamp((t + dt / 2 - P.hitT) / Math.max(.05, Math.min(.16, h.at - P.hitT)), 0, 1); want.set(c.x, c.y, c.z).sub(tip); want.y = clamp(want.y, 0, .55); want.clampLength(0, 1.5); P.off.copy(P.from).lerp(want, e * e * (3 - 2 * e));
+    } else P.off.multiplyScalar(Math.exp(-dt * 7));
+    P.g.position.add(P.off); tip.add(P.off);
+    P.arms.forEach((a) => this.out(P, a.hand));
   }
 
   draw(sim, dt, o) {
     this.t = sim.t; const T = performance.now() / 1000, b = sim.ball;
     sim.players.forEach((p, i) => this.players[i] && this.pose(this.players[i], p, sim, dt));
-    const show = sim.phase !== 'idle' && sim.phase !== 'over'; this.ball.visible = show; this.ball.position.set(b.x, b.y, b.z); const fly = b.live || sim.phase === 'toss'; this.blob.visible = show && fly; this.blob.position.set(b.x, .02, b.z); this.blob.scale.setScalar(1 + b.y * .16); this.blob.material.opacity = clamp(.55 - b.y * .06, .16, .55);
+    const show = sim.phase !== 'idle' && sim.phase !== 'over'; this.ball.visible = show; const bp = this.ball.position.set(b.x, b.y, b.z);
+    // Sebelum servis bola ada di tangan yang melempar, lalu lepas mengikuti ayunannya.
+    if (sim.phase === 'ready' || sim.phase === 'toss') { const S = this.players[sim.server], u = sim.phase === 'ready' ? 0 : clamp((sim.t - sim.phT - .1) / .24, 0, 1), H = S && S.arms[1 - S.main].hand; if (H && u < 1) bp.lerp(H.clone().setY(H.y + .15), 1 - u * u * (3 - 2 * u)); }
+    const fly = b.live || sim.phase === 'toss'; this.blob.visible = show && fly; this.blob.position.set(bp.x, .02, bp.z); this.blob.scale.setScalar(1 + bp.y * .16); this.blob.material.opacity = clamp(.55 - bp.y * .06, .16, .55);
     this.mark.visible = sim.phase === 'rally' && b.live && b.bounces === 0; if (this.mark.visible) { this.mark.material.color.set(sim.inside(b.landX, b.landZ, b.by, b.serve) ? '#ffffff' : '#3b0a1e'); this.mark.position.set(b.landX, .025, b.landZ); this.mark.scale.setScalar(1 + clamp((b.landAt - sim.t) * 1.2, 0, 2)); }
-    if (fly) { this.hist.unshift([b.x, b.y, b.z]); this.hist.length = Math.min(this.hist.length, 28); } else this.hist.length = 0; this.trail.forEach((q, i) => { const h = this.hist[i * 2 + 1]; q.visible = !!h && b.live && show; if (h) q.position.set(...h); });
+    if (fly) { this.hist.unshift([bp.x, bp.y, bp.z]); this.hist.length = Math.min(this.hist.length, 28); } else this.hist.length = 0; this.trail.forEach((q, i) => { const h = this.hist[i * 2 + 1]; q.visible = !!h && b.live && show; if (h) q.position.set(...h); });
     // cincin waktu: ayun saat cincin kuning menyentuh cincin putih
     this.rings.forEach((g, i) => { const p = sim.players[i]; let at = null, pos; if (p && p.human && !o.attract) { if (sim.phase === 'rally' && p.plan && !p.plan.done) { at = p.plan.at; pos = p.plan; } else if (sim.phase === 'toss' && sim.server === i && !p.pend) { at = sim.tossHit; pos = { x: b.x, y: 2.75, z: b.z }; } } g.visible = at !== null && at - sim.t < .95 && at - sim.t > -.25; if (g.visible) { const r = at - SWEET - sim.t; g.position.set(pos.x, pos.y, pos.z); g.quaternion.copy(this.cams[i].quaternion); g.b.scale.setScalar(clamp(.42 + r * 2.1, .16, 3)); const now = Math.abs(r) < .11; g.a.material.color.set(now ? '#7dff6a' : '#ffffff'); g.b.material.opacity = clamp((.95 - r) * 2, 0, .95); g.a.material.opacity = g.b.material.opacity; } });
     for (const c of this.cloth) { const a = c.geometry.attributes.position, B = c.userData.b; for (let i = 0; i < a.count; i++) { const y = B[i * 3 + 1]; a.array[i * 3] = B[i * 3] + Math.sin(T * 2.3 + c.userData.k + y * 2.2 + B[i * 3 + 2] * 2) * .16 * -y; } a.needsUpdate = true; }

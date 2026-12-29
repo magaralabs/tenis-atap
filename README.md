@@ -17,6 +17,12 @@ Orang di kiri layar menjadi Pemain 1, di kanan Pemain 2. Angkat kedua tangan unt
 Servis: ayun sekali untuk melempar bola, ayun lagi untuk memukul.
 Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam juga bisa melawan satu orang dengan HP.
 
+## Gerak karakter
+
+- **Webcam:** kedua lengan karakter mengikuti bahu, siku, dan pergelangan tanganmu. Pilih tangan yang memegang raket di lobi.
+- **HP:** raket karakter mengikuti kemiringan HP. Sensor HP tidak tahu letak lengan, jadi lengannya diperkirakan. Kalau raketnya miring, arahkan HP ke layar lalu ketuk "Raket miring?".
+- **Servis:** lewat webcam, ayun tangan yang bebas ke atas untuk melempar bola, lalu pukul. Lewat HP, tangan kiri karakter melempar sendiri saat bola dilempar.
+
 ## Arah dan kecepatan bola
 
 - Tangan ke kiri, bola ke kiri. Tangan ke kanan, bola ke kanan. Mendorong ke depan, bola lurus.

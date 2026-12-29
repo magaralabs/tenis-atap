@@ -1,12 +1,14 @@
 // Webcam sebagai raket: melacak lengan satu atau dua orang (MediaPipe Pose, berjalan di perangkat ini).
 // Orang yang tampak di kiri layar (gambar dicerminkan) menjadi indeks 0, yang di kanan indeks 1.
 if (typeof sideAim === 'undefined' && typeof require === 'function') globalThis.sideAim = require('./phone.js').sideAim;
+if (typeof BodyRig === 'undefined' && typeof require === 'function') globalThis.BodyRig = require('./rig.js').BodyRig;
 const camLen = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Satu pemain. Semua jarak dalam satuan lebar bahu, supaya tidak tergantung jauhnya dari kamera.
 class ArmSwing {
-  constructor(emit) { this.emit = emit; this.n = Math.floor(Math.random() * 1e6); this.sens = 1; this.reset(); }
-  reset() { this.h = [[], []]; this.unit = 0; this.armed = true; this.at = -9; this.cur = null; this.up = 0; this.seen = false; this.speed = 0; }
+  // main: tangan yang memegang raket (1 = kanan, 0 = kiri). Tangan satunya melempar bola saat servis.
+  constructor(emit, toss) { this.emit = emit; this.toss = toss || (() => {}); this.main = 1; this.n = Math.floor(Math.random() * 1e6); this.sens = 1; this.reset(); }
+  reset() { this.h = [[], []]; this.oh = []; this.tossOk = false; this.tossN = 0; this.unit = 0; this.armed = true; this.at = -9; this.cur = null; this.up = 0; this.seen = false; this.speed = 0; }
   // t detik; p: titik pose dengan x sudah dikali rasio gambar; kiri-kanan tidak penting di sini
   push(t, p) {
     const ls = p[11], rs = p[12], ok = ls.v > .5 && rs.v > .5; this.seen = ok; if (!ok) { this.h = [[], []]; this.up = 0; return; }
@@ -14,7 +16,9 @@ class ArmSwing {
     // Saat badan berputar, bahu terlihat menyempit; panjang badan menahan satuannya.
     const u = Math.max(camLen(ls, rs), hip ? camLen(mid, hip) * .6 : 0, .02); this.unit = this.unit ? Math.max(u, this.unit * .985) : u;
     let best = null;
+    this.lift(t, p[this.main ? 15 : 16], mid.y);
     [15, 16].forEach((k, i) => {
+      if (i !== this.main) return;
       const w = p[k], h = this.h[i]; if (w.v < .25) { h.length = 0; return; }
       h.push({ t, x: (w.x - mid.x) / this.unit, y: (w.y - mid.y) / this.unit, z: w.z === undefined ? 0 : w.z }); while (h.length > 2 && t - h[0].t > .22) h.shift();
       const n = h.length; if (n < 2) return; const a = h[n - 1], b = h[n - 2], c = h[n - 3], d1 = Math.max(.008, a.t - b.t); let s = camLen(a, b) / d1, from = b;
@@ -28,6 +32,12 @@ class ArmSwing {
     else if (!this.armed && t - this.at > .38 && s < 3.4) this.armed = true;
     const top = p[0].y - this.unit * .15; this.up = p[15].v > .4 && p[16].v > .4 && p[15].y < top && p[16].y < top ? (this.up || t) : 0;
   }
+  // Lemparan: tangan yang bebas naik cukup cepat dari sekitar perut sampai setinggi bahu.
+  lift(t, w, sy) {
+    const h = this.oh; if (w.v < .3) { h.length = 0; this.tossN = 0; return; } const y = (w.y - sy) / this.unit; h.push({ t, y }); while (t - h[0].t > .42) h.shift();
+    if (y > .7) this.tossOk = true; const rise = Math.max(...h.map((q) => q.y)) - y; this.tossN = this.tossOk && y < .45 && rise > .8 ? this.tossN + 1 : 0;
+    if (this.tossN >= 2) { this.tossOk = false; this.tossN = 0; this.toss(); }
+  }
   // Tangan ke kiri = bola ke kiri; mendorong ke depan atau ke atas = lurus.
   dir(b) { return sideAim(b.dx / (Math.hypot(b.dx, b.dy, b.dz) || 1)); }
   power(s) { return Math.round(Math.min(1, Math.max(.08, (s - 5) / 15)) * 100) / 100; }
@@ -35,8 +45,11 @@ class ArmSwing {
 }
 
 class CamInput {
-  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d)), acted: false })); this.on = false; this.lag = .12; this.canvas = null; }
+  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d), () => o.onToss && o.onToss(i)), body: new BodyRig(), rig: null, rigAt: 0, acted: false })); this.on = false; this.lag = .12; this.canvas = null; }
   get dir() { return new URL('vendor/mediapipe/', document.baseURI).href; }
+  hand(i, main) { const a = this.tracks[i].arm; a.main = main; a.h = [[], []]; a.oh = []; a.tossOk = false; }
+  // Sendi pemain i yang terbaru, atau null jika sudah basi
+  live(i) { const k = this.tracks[i]; return this.on && k.rig && performance.now() - k.rigAt < 400 ? k.rig : null; }
   sens(v) { this.tracks.forEach((t) => { t.arm.sens = v; }); }
 
   async start(people) {
@@ -82,7 +95,7 @@ class CamInput {
 
   // Kedalaman (z) diambil dari koordinat meter, dibagi lebar bahu rata-rata, relatif ke bahu.
   read(list, world, t, asp) {
-    const ps = list.map((l, j) => l.map((q, n) => ({ x: (1 - q.x) * asp, y: q.y, z: world && world[j] ? (world[j][n].z - (world[j][11].z + world[j][12].z) / 2) / .36 : 0, v: q.visibility === undefined ? 1 : q.visibility }))).map((p) => ({ p, x: (p[11].x + p[12].x) / 2, w: camLen(p[11], p[12]) }));
+    const ps = list.map((l, j) => l.map((q, n) => ({ x: (1 - q.x) * asp, y: q.y, z: world && world[j] ? (world[j][n].z - (world[j][11].z + world[j][12].z) / 2) / .36 : 0, v: q.visibility === undefined ? 1 : q.visibility }))).map((p, j) => ({ p, world: world && world[j], x: (p[11].x + p[12].x) / 2, w: camLen(p[11], p[12]) }));
     const T = this.tracks.slice(0, this.people), hit = [null, null]; for (const k of T) if (t - k.at > 1 || t < k.at) k.x = null;
     if (this.people === 1) { ps.sort((a, b) => (T[0].x === null ? b.w - a.w : Math.abs(a.x - T[0].x) - Math.abs(b.x - T[0].x))); hit[0] = ps[0] || null; }
     else { ps.sort((a, b) => a.x - b.x); const [A, B] = T;
@@ -90,7 +103,7 @@ class CamInput {
       else if (ps.length) { const q = ps[0], da = A.x === null ? 1e9 : Math.abs(q.x - A.x), db = B.x === null ? 1e9 : Math.abs(q.x - B.x); hit[da === db ? (q.x < asp / 2 ? 0 : 1) : da < db ? 0 : 1] = q; } }
     T.forEach((k, i) => {
       const q = hit[i]; if (!q) { if (t - k.at > .3) { k.arm.seen = false; k.arm.up = 0; k.arm.h = [[], []]; } k.p = null; return; }
-      k.x = q.x; k.at = t; k.p = q.p; k.asp = asp; k.arm.push(t, q.p); k.hold = k.arm.up ? Math.min(1, (t - k.arm.up) / .9) : 0;
+      k.x = q.x; k.at = t; k.p = q.p; k.asp = asp; k.arm.push(t, q.p); if (k.arm.seen) { k.rig = k.body.push(t, q.p, q.world, k.arm.main); k.rigAt = performance.now(); } k.hold = k.arm.up ? Math.min(1, (t - k.arm.up) / .9) : 0;
       if (k.hold >= 1 && !k.acted) { k.acted = true; this.o.onAct(i); } else if (!k.hold) k.acted = false;
     });
     this.o.onSeen(T.map((k) => k.arm.seen));

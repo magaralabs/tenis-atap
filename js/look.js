@@ -13,6 +13,7 @@ const REAL = {
 };
 // Sifat bahan pada tingkat nyata: r kasar, m logam, cc lapisan mengilap, sh kilau kain/bulu
 const KINDS = {
+  papan: { r: .62 },
   semen: { r: .93 }, genteng: { r: .85 }, gedung: { r: .9 }, daun: { r: .8 }, lantai: { r: .78 }, tanah: { r: 1 }, logam: { r: .5, m: .65 }, plastik: { r: .42 }, kayu: { r: .62 }, karet: { r: .85 }, sepatu: { r: .5, cc: .25, ccr: .4 },
   kain: { r: .92, sh: .5 }, jemur: { r: .95 }, raket: { r: .3, cc: 1, ccr: .06 }, mata: { r: .06, cc: 1, ccr: .03 }, paruh: { r: .38, cc: .4, ccr: .3 }, bola: { r: .95 }, burung: { r: .85 },
   bulu: { r: .9, sh: .55 }, belang: { r: .9, sh: .55 }, unggas: { r: .55, sh: .6 }, sisik: { r: .46, cc: .3, ccr: .42 },
@@ -22,6 +23,9 @@ const PELT = { belang: { len: .05, den: 46, n: 16 }, bulu: { len: .07, den: 34, 
 
 // Corak tiap bahan. vOP = titik (meter), vON = arah muka; hasil: diffuseColor, dR (kasar), dM (logam), dH (tinggi permukaan), dE (cahaya sendiri).
 const GRAIN = {
+  papan: `vec4 g=tri(vOP*.23,vON),f=tri(vOP*1.3,vON);float gr=texture2D(uGrain,vec2(vOP.x*1.6,vOP.y*.12)).r,sx=abs(fract(vOP.x/1.22+.5)-.5)*1.22,se=1.-smoothstep(.006,.02,sx);
+    diffuseColor.rgb*=mix(.86,1.08,g.g)*mix(.93,1.05,gr);float sc=smoothstep(.62,.72,f.r*.6+g.b*.4);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.55+vec3(.05,.045,.035),sc*.45);
+    diffuseColor.rgb*=mix(1.,.62,(1.-smoothstep(.1,.9,vOP.y+f.g*.5))*.7);diffuseColor.rgb*=1.-se*.6;dH=gr*.0015-se*.006;dR=sc*.2+gr*.08;`,
   semen: `vec4 g=tri(vOP*.31,vON),f=tri(vOP*1.9,vON);float dr=texture2D(uGrain,vec2((vOP.x+vOP.z)*.55,vOP.y*.09)).g;
     diffuseColor.rgb*=mix(.7,1.12,g.g)*mix(.86,1.08,f.r);diffuseColor.rgb*=mix(vec3(1.),vec3(.5,.46,.4),smoothstep(.5,.74,dr)*.6);
     float ch=smoothstep(.6,.64,g.r*.55+f.g*.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.28,.25)*mix(.7,1.1,f.b),ch);dH=f.r*.02+f.b*.006-ch*.012;dR=ch*.05-.1*g.r;`,

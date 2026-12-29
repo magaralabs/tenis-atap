@@ -33,7 +33,11 @@ class BodyRig {
     const arm = (n, S, E, W) => (p[E].v > .3 && p[W].v > .25 ? { u: rigUnit(seg('u' + n, p[S], p[E])), f: rigUnit(seg('f' + n, p[E], p[W])) } : null);
     const arms = [arm(0, 11, 13, 15), arm(1, 12, 14, 16)], c = seg('s', p[11], p[12]), W = main ? 16 : 15, A = arms[main]; let r = null;
     if (A) { const a = p[W + 2], b = p[W + 4], h = rigUnit(seg('h' + main, p[W], { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }), A.f); r = rigUnit(A.f.map((v, i) => v + h[i] * .8), A.f); }
-    return { arms, r, main, yaw: Math.max(-1.1, Math.min(1.1, Math.atan2(-c[2], Math.max(.02, c[0])) * .85)) };
+    // Untuk mode tiru pose: badan miring (radian, + = ke kanan) dan kaki yang terbuka ke samping, null kalau kaki di luar gambar
+    const on = (i) => p[i] && p[i].v > .5 && p[i].y < 1.02, one = (n, v) => { const f = this.f[n] || (this.f[n] = new Smooth(1.6, 2)); return f.push(t, [v])[0]; };
+    const lean = on(23) && on(24) ? Math.atan2((p[11].x + p[12].x - p[23].x - p[24].x) / 2, Math.max(.02, (p[23].y + p[24].y - p[11].y - p[12].y) / 2)) : Math.atan2(-c[1], Math.max(.02, Math.abs(c[0])));
+    const leg = (h, a, e) => one('l' + h, Math.atan2(e * (p[a].x - p[h].x), Math.max(.02, p[a].y - p[h].y))), legs = [23, 24, 25, 26, 27, 28].every(on) ? [leg(23, 27, -1), leg(24, 28, 1)] : null;
+    return { arms, r, main, lean: one('m', lean), legs, yaw: Math.max(-1.1, Math.min(1.1, Math.atan2(-c[2], Math.max(.02, c[0])) * .85)) };
   }
 }
 

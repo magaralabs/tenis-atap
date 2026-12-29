@@ -13,6 +13,10 @@ const Sound = {
   whoosh(p = .5) { this.hiss(900 + p * 900, 1.1, .2, .16 + p * .2, 'bandpass', .07); },
   net() { this.hiss(420, .7, .24, .4); },
   cheer(big) { this.hiss(1100, .5, big ? 2.4 : 1.2, big ? .3 : .16, 'bandpass', .25); if (big) [0, 1, 2, 4].forEach((n, i) => this.tone(this.note(n + 5), .5, .16, 'triangle', this.note(n + 5), i * .12)); },
+  // Tiru Pose: lolos (makin beruntun makin tinggi), menabrak, dan ketukan saat tembok hampir sampai
+  pass(run) { const n = 4 + Math.min(8, run); [0, 2, 4].forEach((k, i) => this.tone(this.note(n + k), .3, .22, 'triangle', this.note(n + k), i * .06)); this.whoosh(.8); },
+  crash() { this.tone(130, .32, .7, 'sine', 42); this.hiss(320, .6, .3, .6); this.tone(500, .4, .16, 'square', 110, .05); },
+  tick(p) { this.tone(420 + p * 500, .06, .2, 'triangle'); },
   click() { this.tone(660, .06, .16, 'triangle', 880); },
   note(n) { const s = [0, 2, 5, 7, 9]; return 220 * Math.pow(2, (s[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12); },
   music(level) {

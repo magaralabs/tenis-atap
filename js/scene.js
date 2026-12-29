@@ -17,7 +17,7 @@ class World {
     const sun = this.sun = new THREE.DirectionalLight('#fff', 1.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 1, far: 80 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     this.S.add(sun, sun.target);
-    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = []; this.live = [null, null]; this.inst = []; this.flats = []; this.kind = ''; this.look = new Look(this);
+    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = []; this.live = [null, null]; this.inst = []; this.flats = []; this.kind = ''; this.look = new Look(this); this.track = 0; this.act = new PoseStage(this);
     this.sky(); this.court(); this.town(); this.props(); this.ballKit();
     this.stage('pagi'); this.t = 0;
   }
@@ -48,18 +48,19 @@ class World {
     const c = this.cc = document.createElement('canvas'); c.width = 1024; c.height = 1792; this.ctex = new THREE.CanvasTexture(c); this.ctex.encoding = THREE.sRGBEncoding; this.ctex.anisotropy = 8;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(20, 35), new THREE.MeshStandardMaterial({ map: this.ctex, roughness: .92 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; this.S.add(f); f.material.userData.kind = 'lantai'; this.kind = 'semen';
     this.mesh(new THREE.BoxGeometry(21, 9, 36), '#d9b38c', 0, -4.52, 0, this.S, false);
-    this.kind = 'jemur';
+    this.kind = 'jemur'; const net0 = this.S.children.length;
     // net
     const n = document.createElement('canvas'); n.width = n.height = 32; const x = n.getContext('2d'); x.strokeStyle = 'rgba(20,28,40,.85)'; x.lineWidth = 3; x.strokeRect(0, 0, 32, 32);
     const nt = new THREE.CanvasTexture(n); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(66, 6);
     this.net = this.mesh(new THREE.PlaneGeometry(10.2, .9, 24, 1), new THREE.MeshBasicMaterial({ map: nt, transparent: true, side: THREE.DoubleSide, depthWrite: false }), 0, .47, 0, this.S, false);
     this.mesh(new THREE.BoxGeometry(10.2, .09, .04), '#ffffff', 0, .93, 0);
     this.kind = 'logam'; for (const s of [-1, 1]) this.mesh(new THREE.CylinderGeometry(.06, .07, 1.08, 12), '#26323f', s * 5.12, .54, 0);
+    this.netG = this.S.children.slice(net0);
   }
   paintCourt(p) {
     const real = this.look.real, wd = real ? 2048 : 1024; if (this.cc.width !== wd) { this.cc.width = wd; this.cc.height = wd * 1.75; this.ctex.dispose(); }
     const c = this.cc, x = c.getContext('2d'), k = c.width / 20, X = (v) => (v + 10) * k, Y = (v) => (v + 17.5) * c.height / 35, ky = c.height / 35;
-    x.fillStyle = p.out; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = p.out; x.fillRect(0, 0, c.width, c.height); if (this.track) return this.paintTrack(p, x, k, ky, X, Y);
     x.fillStyle = 'rgba(255,255,255,.045)'; if (!real) for (let i = 0; i < 900; i++) x.fillRect((i * 797) % 1024, (i * 1193) % 1792, 3 + i % 9, 2);
     x.fillStyle = p.court; x.fillRect(X(-5.5), Y(-12.9), 11 * k, 25.8 * ky);
     x.fillStyle = 'rgba(0,0,0,.05)'; if (!real) for (let i = 0; i < 9; i++) x.fillRect(X(-5.5), Y(-12.9 + i * 2.87), 11 * k, 1.43 * ky);
@@ -68,6 +69,13 @@ class World {
     x.font = `${1.7 * k}px "Lilita One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,244,214,.92)';
     x.fillText('TENIS ATAP', X(0), Y(15.1)); x.save(); x.translate(X(0), Y(-15.1)); x.rotate(Math.PI); x.fillText('TENIS ATAP', 0, 0); x.restore();
     this.ctex.needsUpdate = true;
+  }
+
+  // Lapangan untuk mode Tiru Pose: lintasan tembok dengan panah ke arah pemain
+  paintTrack(p, x, k, ky, X, Y) {
+    const n = this.track, w = n > 1 ? 5.1 : 3.3; x.fillStyle = p.court; x.fillRect(X(-w), Y(-17.5), 2 * w * k, 35 * ky); x.fillStyle = '#fff'; for (const s of [-1, 1]) x.fillRect(X(s * w - .09), Y(-17.5), .18 * k, 35 * ky);
+    for (let i = 0; i < n; i++) { const a = n > 1 ? (i ? LANE : -LANE) : 0; for (let z = -14.5, j = 0; z < 4; z += 2.1, j++) { x.globalAlpha = .16 + j * .05; x.beginPath(); for (const [q, d] of [[-1, 0], [0, .8], [1, 0], [1, .55], [0, 1.35], [-1, .55]]) x.lineTo(X(a + q), Y(z + d)); x.fill(); } x.globalAlpha = 1; x.lineWidth = .13 * k; x.strokeStyle = '#ffd23f'; x.beginPath(); x.ellipse(X(a), Y(WALL_AT), 1.05 * k, .8 * ky, 0, 0, 7); x.stroke(); }
+    x.font = `${1.5 * k}px "Lilita One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,244,214,.92)'; x.fillText('TIRU POSE', X(0), Y(9.6)); this.ctex.needsUpdate = true;
   }
 
   town() {
@@ -222,6 +230,17 @@ class World {
   // Titik di badan karakter -> titik di lapangan
   out(P, v) { return v.applyQuaternion(P.body.quaternion).add(P.body.position).multiplyScalar(P.g.scale.x).applyQuaternion(P.g.quaternion).add(P.g.position); }
 
+  // Tekuk kedua lengan: gerak pemain asli (rig) bercampur halus dengan arah animasi (su, sf)
+  bend(P, rig, inv, dt) {
+    const V3 = THREE.Vector3, Q4 = THREE.Quaternion, k = 1 - Math.exp(-dt * 40), u = new V3();
+    P.arms.forEach((a, i) => {
+      const r = rig && rig.arms[i]; a.w += ((r ? 1 : 0) - a.w) * (1 - Math.exp(-dt * 12)); if (r) { if (a.w < .2) { a.lu.set(...r.u); a.lf.set(...r.f); } else { a.lu.lerp(u.set(...r.u), k).normalize(); a.lf.lerp(u.set(...r.f), k).normalize(); } }
+      const d1 = a.lu.clone().applyQuaternion(inv).lerp(a.su, 1 - a.w).normalize(), d2 = a.lf.clone().applyQuaternion(inv).lerp(a.sf, 1 - a.w).normalize(), ex = new V3(a.e, 0, 0);
+      a.a.quaternion.setFromUnitVectors(ex, d1); a.f.quaternion.copy(a.a.quaternion).invert().multiply(new Q4().setFromUnitVectors(ex, d2));
+      a.hand.copy(a.a.position).addScaledVector(d1, ARM1 * a.a.scale.x).addScaledVector(d2, ARM2 * a.a.scale.x);
+    });
+  }
+
   // Lengan karakter. Kalau gerak pemain asli terbaca (rig), lengan mengikutinya persis; kalau tidak, memakai animasi.
   arms(P, p, sim, dt, rig) {
     const V3 = THREE.Vector3, Q4 = THREE.Quaternion, E = P.ang, inv = P.body.quaternion.clone().invert(), q = 1 - Math.exp(-dt * 34), k = 1 - Math.exp(-dt * 40), eul = (x, y, z) => new Q4().setFromEuler(new THREE.Euler(x, y, z)), t = sim.t;
@@ -234,13 +253,7 @@ class World {
     else if (serving && sim.phase === 'toss' && t < sim.tossHit - .12) { const g = clamp((t - sim.phT) / .24, 0, 1), a = lerp(-.75, 1.36, 1 - (1 - g) ** 2); u.set(-.55, Math.sin(a), -Math.cos(a)); f.set(-.18, Math.sin(a + .15), -Math.cos(a + .15)); }
     else { u.set(-1, 0, 0).applyQuaternion(eul(0, -E.ly, 0).multiply(eul(0, 0, E.lz))); f.copy(u); }
     u.x *= flip; f.x *= flip; O.su.lerp(u.normalize(), q).normalize(); O.sf.lerp(f.normalize(), q).normalize();
-    // campur dengan gerak asli
-    P.arms.forEach((a, i) => {
-      const r = rig && rig.arms[i]; a.w += ((r ? 1 : 0) - a.w) * (1 - Math.exp(-dt * 12)); if (r) { if (a.w < .2) { a.lu.set(...r.u); a.lf.set(...r.f); } else { a.lu.lerp(u.set(...r.u), k).normalize(); a.lf.lerp(u.set(...r.f), k).normalize(); } }
-      const d1 = a.lu.clone().applyQuaternion(inv).lerp(a.su, 1 - a.w).normalize(), d2 = a.lf.clone().applyQuaternion(inv).lerp(a.sf, 1 - a.w).normalize(), ex = new V3(a.e, 0, 0);
-      a.a.quaternion.setFromUnitVectors(ex, d1); a.f.quaternion.copy(a.a.quaternion).invert().multiply(new Q4().setFromUnitVectors(ex, d2));
-      a.hand.copy(a.a.position).addScaledVector(d1, ARM1).addScaledVector(d2, ARM2);
-    });
+    this.bend(P, rig, inv, dt); // campur dengan gerak asli
     // raket: HP memberi posisi utuh; webcam memberi arahnya, mukanya dijaga menghadap net
     if (rig && rig.q) P.lq.slerp(new Q4(...rig.q), A.w < .2 ? 1 : k);
     else if (rig && rig.r) { const d = u.set(...rig.r), n = P.n, ref = new V3(0, 0, -1).addScaledVector(d, d.z); n.addScaledVector(d, -n.dot(d)); if (n.lengthSq() < 1e-4) n.set(d.y, -d.x, 0); n.normalize(); n.addScaledVector(ref, (n.dot(ref) < 0 ? -1 : 1) * Math.min(1, dt * 7)).normalize(); P.lq.slerp(new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, new V3().crossVectors(n, d), n)), A.w < .2 ? 1 : k); }
@@ -257,7 +270,21 @@ class World {
     P.arms.forEach((a) => this.out(P, a.hand));
   }
 
+  // Jemuran, layangan, merpati, awan, serpihan
+  air(T, dt, party) {
+    for (const c of this.cloth) { const a = c.geometry.attributes.position, B = c.userData.b; for (let i = 0; i < a.count; i++) { const y = B[i * 3 + 1]; a.array[i * 3] = B[i * 3] + Math.sin(T * 2.3 + c.userData.k + y * 2.2 + B[i * 3 + 2] * 2) * .16 * -y; } a.needsUpdate = true; if (this.look.real) c.geometry.computeVertexNormals(); }
+    for (const g of this.kites) { const u = g.userData; g.position.set(u.x + Math.sin(T * .5 + u.k) * 5, u.y + Math.sin(T * .8 + u.k) * 2, u.z); g.rotation.z = Math.sin(T * 1.1 + u.k) * .35; }
+    for (const g of this.birds) { const u = g.userData; g.position.y = u.y + (party ? Math.abs(Math.sin(T * 9 + u.k)) * .4 : 0); g.children[1].rotation.y = Math.sin(T * 1.3 + u.k) * .5; }
+    this.clouds.forEach((c, i) => { c.position.x += dt * (.7 + i % 3 * .3); if (c.position.x > 300) c.position.x = -300; });
+    this.parts = this.parts.filter((q) => { const u = q.userData; u.l -= dt; u.vy -= 9 * dt; q.position.x += u.vx * dt; q.position.y += u.vy * dt; q.position.z += u.vz * dt; q.rotation.x += dt * 9; q.scale.setScalar(Math.max(.01, u.l * 2)); if (u.l <= 0) { this.S.remove(q); return false; } return true; });
+    this.shake *= Math.exp(-dt * 9); this.tune(dt);
+  }
+  size() {
+    const W = innerWidth, H = innerHeight, pr = Math.min(devicePixelRatio, this.maxPr); if (this.w !== W || this.h !== H || this.pr !== pr) { this.w = W; this.h = H; this.pr = pr; this.R.setPixelRatio(pr); this.R.setSize(W, H, false); }
+  }
+
   draw(sim, dt, o) {
+    if (this.act.on) { this.act.show(false); this.players.forEach((P) => { P.g.visible = true; }); }
     this.t = sim.t; const T = performance.now() / 1000, b = sim.ball;
     sim.players.forEach((p, i) => this.players[i] && this.pose(this.players[i], p, sim, dt));
     const show = sim.phase !== 'idle' && sim.phase !== 'over'; this.ball.visible = show; const bp = this.ball.position.set(b.x, b.y, b.z);
@@ -268,14 +295,7 @@ class World {
     if (fly) { this.hist.unshift([bp.x, bp.y, bp.z]); this.hist.length = Math.min(this.hist.length, 28); } else this.hist.length = 0; this.trail.forEach((q, i) => { const h = this.hist[i * 2 + 1]; q.visible = !!h && b.live && show; if (h) q.position.set(...h); });
     // cincin waktu: ayun saat cincin kuning menyentuh cincin putih
     this.rings.forEach((g, i) => { const p = sim.players[i]; let at = null, pos; if (p && p.human && !o.attract) { if (sim.phase === 'rally' && p.plan && !p.plan.done) { at = p.plan.at; pos = p.plan; } else if (sim.phase === 'toss' && sim.server === i && !p.pend) { at = sim.tossHit; pos = { x: b.x, y: 2.75, z: b.z }; } } g.visible = at !== null && at - sim.t < .95 && at - sim.t > -.25; if (g.visible) { const r = at - SWEET - sim.t; g.position.set(pos.x, pos.y, pos.z); g.quaternion.copy(this.cams[i].quaternion); g.b.scale.setScalar(clamp(.42 + r * 2.1, .16, 3)); const now = Math.abs(r) < .11; g.a.material.color.set(now ? '#7dff6a' : '#ffffff'); g.b.material.opacity = clamp((.95 - r) * 2, 0, .95); g.a.material.opacity = g.b.material.opacity; } });
-    for (const c of this.cloth) { const a = c.geometry.attributes.position, B = c.userData.b; for (let i = 0; i < a.count; i++) { const y = B[i * 3 + 1]; a.array[i * 3] = B[i * 3] + Math.sin(T * 2.3 + c.userData.k + y * 2.2 + B[i * 3 + 2] * 2) * .16 * -y; } a.needsUpdate = true; if (this.look.real) c.geometry.computeVertexNormals(); }
-    for (const g of this.kites) { const u = g.userData; g.position.set(u.x + Math.sin(T * .5 + u.k) * 5, u.y + Math.sin(T * .8 + u.k) * 2, u.z); g.rotation.z = Math.sin(T * 1.1 + u.k) * .35; }
-    const party = sim.phase === 'after' || sim.phase === 'over'; for (const g of this.birds) { const u = g.userData; g.position.y = u.y + (party ? Math.abs(Math.sin(T * 9 + u.k)) * .4 : 0); g.children[1].rotation.y = Math.sin(T * 1.3 + u.k) * .5; }
-    this.clouds.forEach((c, i) => { c.position.x += dt * (.7 + i % 3 * .3); if (c.position.x > 300) c.position.x = -300; });
-    this.parts = this.parts.filter((q) => { const u = q.userData; u.l -= dt; u.vy -= 9 * dt; q.position.x += u.vx * dt; q.position.y += u.vy * dt; q.position.z += u.vz * dt; q.rotation.x += dt * 9; q.scale.setScalar(Math.max(.01, u.l * 2)); if (u.l <= 0) { this.S.remove(q); return false; } return true; });
-    this.shake *= Math.exp(-dt * 9); this.tune(dt);
-
-    const W = innerWidth, H = innerHeight, pr = Math.min(devicePixelRatio, this.maxPr); if (this.w !== W || this.h !== H || this.pr !== pr) { this.w = W; this.h = H; this.pr = pr; this.R.setPixelRatio(pr); this.R.setSize(W, H, false); }
+    this.air(T, dt, sim.phase === 'after' || sim.phase === 'over'); this.size(); const W = innerWidth, H = innerHeight;
     const n = o.split ? 2 : 1, tall = H > W, R = this.R; R.setScissorTest(n > 1);
     for (let i = 0; i < n; i++) {
       const c = this.cams[i], s = sgn(i), me = sim.players[i], vw = n > 1 && !tall ? W / 2 : W, vh = n > 1 && tall ? H / 2 : H, as = vw / vh; c.aspect = as; c.fov = as < .7 ? 64 : as < 1.15 ? 56 : 42;

@@ -1,6 +1,6 @@
 # Tenis Atap
 
-Game tenis 3D di atap rumah kampung. Layar komputer atau TV jadi lapangan, HP atau webcam jadi raket.
+Game tenis 3D di atap rumah kampung. Layar komputer atau TV jadi lapangan, HP atau webcam jadi raket. Ada juga mode Tiru Pose yang dimainkan dengan seluruh badan.
 
 ## Main dengan HP
 
@@ -32,6 +32,17 @@ Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam j
 - Ayunan ke atas memberi topspin, atau lob kalau pelan. Ayunan ke bawah memotong bola.
 - Waktu ayunan menentukan kena atau tidaknya bola dan ketepatannya.
 
+## Tiru Pose
+
+Pilih "Tiru Pose" di atas lobi. Mode ini hanya bisa dimainkan lewat webcam, karena sensor HP tidak tahu letak tangan dan kaki.
+
+- Tembok dengan lubang berbentuk badan datang ke arahmu. Tiru posenya sebelum tembok sampai. Karaktermu mengikuti gerakmu seperti cermin.
+- Papan di pojok menunjukkan contoh pose. Bagian badan yang sudah pas menyala hijau, dan tepi lubang ikut hijau kalau semuanya pas.
+- Tembok pertama butuh 6 detik untuk sampai, lalu makin cepat sampai 1,7 detik. Penilaiannya juga makin ketat.
+- Nyawanya 3. Dua orang bermain bersebelahan melewati tembok yang sama, dan yang nyawanya habis lebih dulu kalah.
+- Bentuk kaki ikut dinilai kalau seluruh badan sampai mata kaki masuk gambar: rapat, melebar (mulai tembok ke-4), atau satu kaki diangkat ke samping (mulai tembok ke-9). Kalau kaki tidak terlihat, hanya tangan dan miring badan yang dinilai.
+- Berdiri 2–3 meter dari kamera. Untuk dua orang, mundur lebih jauh supaya rentangan tangan tidak saling menutupi.
+
 ## Grafis
 
 Tombol "Grafis" di kanan bawah, bisa diganti kapan saja termasuk saat main. Pilihannya tersimpan di peramban.
@@ -59,6 +70,8 @@ Spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas un
 | `js/cam.js` | Webcam sebagai raket, pelacak lengan satu atau dua orang |
 | `js/net.js` | Sambungan HP ke layar (WebRTC lewat PeerJS) |
 | `js/sim.js` | Fisika bola, waktu ayunan, lawan komputer, skor |
+| `js/pose.js` | Mode Tiru Pose: daftar pose, penilaian, bentuk lubang, aturan |
+| `js/wall.js` | Gambar mode Tiru Pose: tembok, karakter yang meniru, kamera |
 | `js/scene.js` | Gambar 3D (three.js) |
 | `js/look.js` | Tingkat grafis: cahaya, langit, corak bahan, bulu, efek kamera |
 | `js/sound.js` | Suara dan musik yang disintesis |

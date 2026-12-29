@@ -1,0 +1,243 @@
+// Logika tenis tanpa gambar: bola, ayunan, lawan komputer, skor.
+// Sumbu: x ke samping, y ke atas, z sepanjang lapangan. Sisi 0 di z>0 (dekat), sisi 1 di z<0 (jauh).
+const G = 9.8, HALF_W = 4.115, HALF_L = 11.885, NET_H = 0.95, BASE_Z = 12.4;
+const EARLY = 0.42, LATE = 0.24, SWEET = 0.05; // jendela waktu ayunan, detik
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sgn = (side) => (side ? -1 : 1);
+
+class Sim {
+  constructor(cb, rnd = Math.random) { this.cb = cb; this.rnd = rnd; this.t = 0; this.phase = 'idle'; this.players = []; this.ball = this.newBall(); }
+  newBall() { return { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, live: false, held: true, bounces: 0, by: 0, spin: 'flat' }; }
+  r(a = 0, b = 1) { return a + this.rnd() * (b - a); }
+
+  // who: [{human, char, ai}, ...]
+  start(who, games) {
+    this.players = who.map((w, side) => ({ side, human: !!w.human, char: w.char, ai: w.ai || null, x: 0, z: sgn(side) * BASE_Z, vx: 0, vz: 0, tx: 0, tz: sgn(side) * BASE_Z, plan: null, swing: null, pend: null, lastSwing: -9, wait: 0, mood: '' }));
+    this.need = Math.ceil(games / 2); this.games = [0, 0]; this.pts = [0, 0];
+    this.server = this.rnd() < .5 && who[1].human ? 1 : 0;
+    this.rally = 0; this.best = 0; this.stats = [{ hit: 0, ace: 0, top: 0 }, { hit: 0, ace: 0, top: 0 }];
+    this.ready();
+  }
+
+  ready() {
+    const s = this.server, r = 1 - s, ad = (this.pts[0] + this.pts[1]) % 2, d = ad ? -1 : 1;
+    const S = this.players[s], R = this.players[r];
+    S.tx = sgn(s) * .9 * d; S.tz = sgn(s) * 12.15; R.tx = sgn(r) * 3 * d; R.tz = sgn(r) * 12.7;
+    for (const p of this.players) { p.plan = p.pend = p.swing = null; p.mood = ''; p.wait = 0; }
+    this.court = d; this.phase = 'ready'; this.phT = this.t; this.rally = 0; this.ball = this.newBall(); this.ball.by = s;
+    this.aiServeAt = this.t + this.r(1.5, 2.1);
+    this.cb('ready', { side: s });
+  }
+
+  scoreText() {
+    const [a, b] = this.pts, n = ['0', '15', '30', '40'];
+    if (a >= 3 && b >= 3) return a === b ? ['40', '40'] : a > b ? ['Adv', '40'] : ['40', 'Adv'];
+    return [n[Math.min(a, 3)], n[Math.min(b, 3)]];
+  }
+  callText() {
+    const [a, b] = this.pts;
+    if (a >= 3 && b >= 3) return a === b ? 'Deuce' : 'Advantage';
+    const s = this.scoreText(); return s[this.server] + ' – ' + s[1 - this.server];
+  }
+
+  // Ayunan masuk. lag = perkiraan keterlambatan jaringan (detik); seq menyatukan kiriman susulan.
+  swing(side, sw) {
+    const p = this.players[side]; if (!p) return;
+    const pw = clamp(sw.power, .1, 1), loft = clamp(sw.loft || 0, -1, 1);
+    if (p.pend && sw.seq === p.pend.seq) { p.pend.power = Math.max(p.pend.power, pw); p.pend.loft = loft; return; }
+    if (sw.seq !== undefined && sw.seq === p.seq) return;
+    p.seq = sw.seq;
+    if (this.phase === 'ready' && this.server === side) { if (this.t - this.phT > .5) this.toss(); return; }
+    const at = this.t - clamp(sw.lag || 0, 0, .18);
+    if (this.phase === 'toss' && this.server === side) {
+      const dt = this.tossHit - at;
+      if (dt > .5) return;
+      p.pend = { seq: sw.seq, power: pw, loft, dt, at: Math.max(this.t + .08, Math.min(this.tossHit, this.t + .3)), serve: true };
+      this.anim(p, 'serve', p.pend.at); return;
+    }
+    if (this.t - p.lastSwing < .24) return;
+    p.lastSwing = this.t;
+    if (this.phase === 'rally' && p.plan && !p.plan.done) {
+      const dt = p.plan.at - at;
+      if (dt < EARLY && dt > -LATE) {
+        p.pend = { seq: sw.seq, power: pw, loft, dt, at: Math.max(p.plan.at, this.t + .08) };
+        p.plan.done = true;
+        this.anim(p, p.plan.kind, p.pend.at); return;
+      }
+      if (dt >= EARLY && dt < 1.1) this.cb('timing', { side, text: 'Terlalu cepat' });
+    }
+    this.anim(p, 'fh', this.t + .08);
+  }
+
+  anim(p, kind, hitAt) { p.swing = { kind, t0: this.t, hit: hitAt }; this.cb('swing', { side: p.side, kind }); }
+
+  toss() {
+    const b = this.ball, p = this.players[this.server];
+    this.phase = 'toss'; this.phT = this.t; b.held = false; b.live = false;
+    b.x = p.x + .25 * sgn(p.side); b.y = 1.35; b.z = p.z - .45 * sgn(p.side); b.vx = 0; b.vz = 0; b.vy = 6;
+    this.tossHit = this.t + .74; this.cb('toss', { side: p.side });
+  }
+
+  // Kecepatan awal agar bola mendarat di (tx,tz) setelah T detik; T diperpanjang sampai lolos net.
+  aim(b, tx, tz, T, clear) {
+    for (let i = 0; i < 60; i++) {
+      const vy = (.1 - b.y + .5 * G * T * T) / T, tn = T * b.z / (b.z - tz), y = b.y + vy * tn - .5 * G * tn * tn;
+      if (clear === null || b.z * tz > 0 || y > NET_H + clear) { b.vx = (tx - b.x) / T; b.vz = (tz - b.z) / T; b.vy = vy; return T; }
+      T *= 1.04;
+    }
+    return T;
+  }
+
+  launch(side, tx, tz, T, clear, spin, serve) {
+    const b = this.ball;
+    T = this.aim(b, tx, tz, T, clear);
+    Object.assign(b, { live: true, held: false, bounces: 0, by: side, spin, serve: !!serve, good: false, landX: tx, landZ: tz, landAt: this.t + T });
+    const kmh = Math.hypot(b.vx, b.vy, b.vz) * 3.6;
+    this.phase = 'rally'; this.rally++; this.best = Math.max(this.best, this.rally);
+    const st = this.stats[side]; st.hit++; st.top = Math.max(st.top, kmh);
+    const me = this.players[side];
+    me.plan = null; me.pend = null; me.tx = clamp(-tx * .18, -1, 1); me.tz = sgn(side) * BASE_Z; me.wait = this.t + .22;
+    this.plan(this.players[1 - side]);
+    this.cb('hit', { side, kmh, spin, serve: !!serve, x: b.x, y: b.y, z: b.z });
+  }
+
+  serveHit(side, power, q) {
+    const p = this.players[side], b = this.ball, s = sgn(side), d = this.court;
+    b.x = p.x + .3 * s; b.z = p.z - .5 * s; b.y = clamp(b.y, 2.3, 2.95);
+    const wide = this.r(.5, 3.7), T = lerp(1.05, .56, clamp(q * .55 + power * .5, 0, 1));
+    this.launch(side, -s * d * wide, -s * this.r(4.7, 6), T, .08, 'flat', true);
+  }
+
+  // Cari titik pukul terbaik di lintasan bola untuk penerima.
+  path() {
+    const b = { ...this.ball }, out = [], dt = 1 / 120; let t = this.t;
+    for (let i = 0; i < 700 && b.bounces < 2; i++) { this.fly(b, dt); t += dt; if (b.net) break; out.push({ t, x: b.x, y: b.y, z: b.z, n: b.bounces, vy: b.vy }); }
+    return out;
+  }
+  plan(p) {
+    const s = sgn(p.side), pts = this.path(), sp = p.human ? 6.6 : p.ai.speed, react = p.human ? .1 : p.ai.react;
+    let best = null, bc = 1e9;
+    for (const q of pts) {
+      if (q.n !== 1 || q.z * s < 1 || Math.abs(q.z) > 17 || q.y < .45 || q.y > 2.35) continue;
+      const fh = (q.x - p.x) * s >= -.15 ? 1 : -1, px = q.x - fh * s * .8, dist = Math.hypot(px - p.x, (q.z + .15 * s - p.z) * .8);
+      const late = Math.max(0, dist / sp + react - (q.t - this.t)), high = q.y > 1.9 && q.vy < 0;
+      const c = late * 14 + Math.abs(q.y - (high ? 2.1 : 1)) * 1.1 + Math.abs(Math.abs(q.z) - 12) * .16;
+      if (c < bc) { bc = c; best = { at: q.t, x: q.x, y: q.y, z: q.z, fh, px, pz: q.z + .15 * s, kind: q.y > 1.8 ? 'smash' : fh > 0 ? 'fh' : 'bh' }; }
+    }
+    p.plan = best; p.wait = this.t + react;
+    if (best) {
+      p.tx = best.px; p.tz = best.pz;
+      if (!p.human) best.err = this.rnd() < p.ai.err * (this.ball.serve ? 1.3 : 1) * Math.min(2.4, .6 + this.rally * .08);
+    }
+  }
+
+  playerHit(p) {
+    const h = p.pend, pl = p.plan, b = this.ball, s = sgn(p.side); p.pend = null;
+    if (!b.live || b.bounces > 1 || !pl) return;
+    if (Math.abs(pl.px - p.x) > 1.25 || Math.abs(pl.pz - p.z) > 1.7) { this.cb('timing', { side: p.side, text: 'Tidak sampai' }); p.plan = null; return; }
+    b.x = pl.x; b.z = pl.z; b.y = clamp(pl.y, .5, 2.4);
+    const off = h.dt - SWEET, a = clamp(off > 0 ? off / (EARLY - SWEET) : off / (LATE + SWEET), -1, 1), aa = Math.abs(a), q = 1 - aa, smash = pl.kind === 'smash';
+    let pw = clamp(h.power * .8 + (aa < .3 ? .22 : 0) + (smash ? .25 : 0), .12, 1);
+    // Pas = lurus sejajar garis, awal = ditarik menyilang, terlambat = terdorong ke sisi raket.
+    let tx = b.x * .75 - s * pl.fh * a * 4.2 + this.r(-.4, .4), tz = -s * lerp(7.2, 10.7, clamp(pw * .6 + q * .4, 0, 1)), T = lerp(1.7, .86, pw), clear = .28, spin = 'flat';
+    tx = clamp(tx, -3.75, 3.75);
+    if (smash) { T = lerp(1.05, .7, pw); clear = .1; spin = 'smash'; }
+    else if (h.loft > .45 && h.power < .55) { T = 2.35; tz = -s * this.r(9.4, 10.8); clear = 2; spin = 'lob'; }
+    else if (h.loft > .3) { spin = 'top'; clear = .55; }
+    else if (h.loft < -.4) { spin = 'slice'; T += .28; tz = -s * lerp(5.2, 8.6, pw); clear = .18; }
+    if (aa > .86 && pw > .55 && this.rnd() < .55) tx = Math.sign(tx || 1) * (HALF_W + this.r(.25, .8));
+    this.launch(p.side, tx, tz, T, clear, spin);
+    this.cb('timing', { side: p.side, good: aa < .3, text: smash ? 'Smes!' : aa < .3 ? 'Mantap!' : spin === 'lob' ? 'Lob' : a > 0 ? 'Agak cepat' : 'Agak telat' });
+  }
+
+  aiHit(p) {
+    const pl = p.plan, b = this.ball, s = sgn(p.side), ai = p.ai; p.plan = null;
+    if (Math.abs(pl.px - p.x) > .75 || Math.abs(pl.pz - p.z) > 1.5) return;
+    b.x = pl.x; b.z = pl.z; b.y = pl.y;
+    const foe = this.players[1 - p.side]; let away = Math.abs(foe.x) < .8 ? (this.rnd() < .5 ? -1 : 1) : -Math.sign(foe.x);
+    if (this.rnd() < .3) away = -away;
+    let tx = away * this.r(.3, 1) * ai.spread * 3.5, tz = -s * this.r(7.6, 10.6), T = ai.T * this.r(.92, 1.1), clear = .3, spin = 'flat';
+    const k = this.rnd();
+    if (pl.kind === 'smash') { T *= .72; spin = 'smash'; clear = .1; }
+    else if (k < .1) { T = 2.3; clear = 1.8; spin = 'lob'; tz = -s * this.r(9, 10.6); }
+    else if (k < .22) { T += .25; spin = 'slice'; tz = -s * this.r(5.4, 8); }
+    if (pl.err) { if (this.rnd() < .5) { clear = null; T = .62; tz = -s * 9; b.y = Math.min(b.y, .8); } else if (this.rnd() < .5) tz = -s * (HALF_L + this.r(.3, 1.4)); else tx = away * (HALF_W + this.r(.3, .9)); }
+    this.launch(p.side, tx, tz, T, clear, spin);
+  }
+
+  fly(b, dt) {
+    const z0 = b.z, y0 = b.y;
+    b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    if (z0 * b.z < 0 || (z0 !== 0 && b.z === 0)) {
+      const y = lerp(y0, b.y, Math.abs(z0) / Math.abs(z0 - b.z));
+      if (y < NET_H && Math.abs(b.x) < 5.1) { b.net = true; b.z = Math.sign(z0) * .12; b.vz *= -.08; b.vx *= .2; b.vy = Math.min(b.vy, 0) * .3; }
+    }
+    if (b.y < .1 && b.vy < 0) {
+      const sp = b.spin; b.y = .1; b.bounces++;
+      b.vy *= sp === 'slice' ? -.56 : sp === 'top' ? -.8 : -.74;
+      const f = sp === 'slice' ? .5 : sp === 'top' ? .68 : sp === 'smash' ? .72 : sp === 'lob' ? .8 : b.serve ? .56 : .62;
+      b.vx *= f; b.vz *= f; return true;
+    }
+    return false;
+  }
+
+  point(w, why) {
+    if (this.phase !== 'rally') return;
+    const l = 1 - w, ace = why === 'win' && this.rally === 1 && this.ball.serve;
+    if (ace) { why = 'ace'; this.stats[w].ace++; }
+    this.pts[w]++; let game = false, match = false;
+    if (this.pts[w] >= 4 && this.pts[w] - this.pts[l] >= 2) { game = true; this.games[w]++; this.pts = [0, 0]; this.server = 1 - this.server; match = this.games[w] >= this.need; }
+    for (const p of this.players) { p.plan = p.pend = null; p.tx = p.x; p.tz = p.z; p.mood = p.side === w ? 'win' : 'lose'; }
+    this.phase = 'after'; this.phT = this.t; this.hold = match ? 2.6 : game ? 3 : 2.1; this.done = match;
+    this.cb('point', { w, why, game, match, rally: this.rally });
+  }
+
+  step(dt) {
+    this.t += dt; const b = this.ball;
+    for (const p of this.players) this.move(p, dt);
+    if (this.phase === 'ready') {
+      const S = this.players[this.server], s = sgn(S.side);
+      b.x = S.x - .42 * s; b.y = 1.12; b.z = S.z - .45 * s;
+      if (!S.human && this.t > this.aiServeAt) { this.toss(); this.aiQ = this.r(.35, 1) * S.ai.serve; }
+    } else if (this.phase === 'toss') {
+      const S = this.players[this.server]; b.vy -= G * dt; b.y += b.vy * dt;
+      if (!S.human && !S.pend && this.t > this.tossHit - .2) { S.pend = { at: this.tossHit, ai: true }; this.anim(S, 'serve', this.tossHit); }
+      if (S.pend && this.t >= S.pend.at) {
+        const h = S.pend; S.pend = null;
+        if (h.ai) this.serveHit(S.side, this.aiQ, this.aiQ);
+        else { const q = 1 - clamp(Math.abs(h.dt) / .4, 0, 1); this.serveHit(S.side, h.power, q); this.cb('timing', { side: S.side, good: q > .7, text: q > .7 ? 'Servis mantap!' : h.dt > 0 ? 'Agak cepat' : 'Agak telat' }); }
+      } else if (b.y < 1.1 && b.vy < 0) { this.phase = 'ready'; this.phT = this.t; b.held = true; this.aiServeAt = this.t + 1; this.cb('retoss', { side: S.side }); }
+    } else if (this.phase === 'rally' || this.phase === 'after') {
+      if (this.phase === 'rally') for (const p of this.players) {
+        if (p.pend && this.t >= p.pend.at) { this.playerHit(p); break; }
+        if (!p.human && p.plan) {
+          if (!p.plan.sw && this.t > p.plan.at - .18) { p.plan.sw = true; this.anim(p, p.plan.kind, p.plan.at); }
+          if (this.t >= p.plan.at) { this.aiHit(p); break; }
+        }
+      }
+      if (b.live) {
+        const hadNet = b.net, hit = this.fly(b, dt);
+        if (b.net && !hadNet) { this.cb('net', {}); this.point(1 - b.by, 'net'); }
+        if (hit) {
+          this.cb('bounce', { x: b.x, z: b.z, n: b.bounces });
+          if (this.phase === 'rally') {
+            const over = b.z * sgn(b.by) < 0;
+            if (b.bounces === 1) { if (!over || Math.abs(b.x) > HALF_W + .08 || Math.abs(b.z) > HALF_L + .08) this.point(1 - b.by, 'out'); else b.good = true; }
+            else this.point(b.by, 'win');
+          }
+          if (b.bounces > 6) { b.live = false; }
+        }
+      }
+      if (this.phase === 'after' && this.t - this.phT > this.hold) { if (this.done) { this.phase = 'over'; this.cb('over', { w: this.games[0] > this.games[1] ? 0 : 1 }); } else this.ready(); }
+    }
+  }
+
+  move(p, dt) {
+    const sp = p.human ? 6.6 : p.ai ? p.ai.speed : 6, dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
+    const free = this.phase !== 'rally' || this.t > p.wait, want = free && d > .03 ? Math.min(sp, d * 9) : 0;
+    const k = Math.min(1, dt * 14), wx = d ? dx / d * want : 0, wz = d ? dz / d * want : 0;
+    p.vx += (wx - p.vx) * k; p.vz += (wz - p.vz) * k; p.x += p.vx * dt; p.z += p.vz * dt;
+  }
+}
+if (typeof module !== 'undefined') module.exports = { Sim, EARLY, LATE, SWEET, HALF_W, HALF_L };

@@ -1,0 +1,23 @@
+// Semua suara disintesis di tempat; musik disusun acak dari tangga nada lima nada.
+const Sound = {
+  on: true, ctx: null,
+  unlock() {
+    if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; this.ctx = new C(); this.out = this.ctx.createGain(); this.out.gain.value = this.on ? .8 : 0; this.out.connect(this.ctx.destination); const n = this.ctx.sampleRate, b = this.noise = this.ctx.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  mute(v) { this.on = !v; if (this.out) this.out.gain.value = v ? 0 : .8; },
+  tone(f, dur, vol, type = 'sine', to = f, at = 0) { const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(this.out); o.start(t); o.stop(t + dur + .02); },
+  hiss(f, q, dur, vol, type = 'bandpass', rise = .004) { const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.setValueAtTime(.0008, t); g.gain.exponentialRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(l).connect(g).connect(this.out); s.start(t, Math.random() * .5); s.stop(t + dur + .02); },
+  hit(p = .5) { this.tone(420 + p * 160, .11, .5, 'triangle', 150); this.hiss(1900, .8, .06, .5 + p * .4); },
+  bounce() { this.tone(210, .07, .3, 'sine', 95); this.hiss(700, 1, .035, .14); },
+  whoosh(p = .5) { this.hiss(900 + p * 900, 1.1, .2, .16 + p * .2, 'bandpass', .07); },
+  net() { this.hiss(420, .7, .24, .4); },
+  cheer(big) { this.hiss(1100, .5, big ? 2.4 : 1.2, big ? .3 : .16, 'bandpass', .25); if (big) [0, 1, 2, 4].forEach((n, i) => this.tone(this.note(n + 5), .5, .16, 'triangle', this.note(n + 5), i * .12)); },
+  click() { this.tone(660, .06, .16, 'triangle', 880); },
+  note(n) { const s = [0, 2, 5, 7, 9]; return 220 * Math.pow(2, (s[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12); },
+  music(level) {
+    this.lvl = level; if (this.tm) return; let i = 0, m = [];
+    const fresh = () => { let n = 5; m = Array.from({ length: 16 }, (_, k) => { n = Math.min(10, Math.max(1, n + Math.floor(Math.random() * 5) - 2)); return k % 2 && Math.random() < .45 ? null : n; }); }; fresh();
+    this.tm = setInterval(() => { if (!this.ctx || !this.lvl || document.hidden) return; const s = i % 16; if (i % 64 === 0) fresh(); const v = this.lvl; if (m[s] !== null) { this.tone(this.note(m[s] + 5), .34, .07 * v, 'sine'); this.tone(this.note(m[s] + 5) * 3.93, .07, .018 * v, 'sine'); } if (s % 4 === 0) this.tone(this.note([0, 0, 3, 2][s / 4]) / 2, .42, .13 * v, 'triangle'); if (s % 4 === 2) this.hiss(5200, 1, .045, .035 * v); i++; }, 172);
+  },
+};

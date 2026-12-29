@@ -23,14 +23,14 @@ class ArmSwing {
       if (!best || s > best.s) best = { s: s && Math.hypot(s, .5 * (a.z - from.z) / (a.t - from.t)), i, dx: a.x - from.x, dy: a.y - from.y, dz: a.z - from.z, sx: a.x - b.x, sy: a.y - b.y, sz: a.z - b.z };
     });
     const s = (best ? best.s : 0) * this.sens; this.speed = s;
-    if (this.cur) { const c = this.cur; c.s = Math.max(c.s, s); if (best && s && best.i === c.i) { c.dx += best.sx; c.dy += best.sy; c.dz += best.sz; } if (t - this.at > .075) { this.emit(this.n, this.power(c.s), this.loft(c), true, this.dir(c)); this.cur = null; } }
+    if (this.cur) { const c = this.cur; c.s = Math.max(c.s, s); if (best && s && best.i === c.i) { c.dx += best.sx; c.dy += best.sy; c.dz += best.sz; } const e = t - this.at, end = e > .2 || s < c.s * .7; if (e > .06) { this.emit(this.n, this.power(c.s), this.loft(c), true, this.dir(c)); if (end) this.cur = null; } }
     else if (this.armed && s > 6.5) { this.armed = false; this.at = t; this.n++; this.cur = { ...best, s }; this.emit(this.n, this.power(s), this.loft(best), false, this.dir(best)); }
     else if (!this.armed && t - this.at > .38 && s < 3.4) this.armed = true;
     const top = p[0].y - this.unit * .15; this.up = p[15].v > .4 && p[16].v > .4 && p[15].y < top && p[16].y < top ? (this.up || t) : 0;
   }
   // Tangan ke kiri = bola ke kiri; mendorong ke depan atau ke atas = lurus.
   dir(b) { return sideAim(b.dx / (Math.hypot(b.dx, b.dy, b.dz) || 1)); }
-  power(s) { return Math.round(Math.min(1, Math.max(.08, (s - 5) / 17)) * 100) / 100; }
+  power(s) { return Math.round(Math.min(1, Math.max(.08, (s - 5) / 15)) * 100) / 100; }
   loft(b) { const r = -b.dy / (Math.hypot(b.dx, b.dy, b.dz) || 1); return Math.round(Math.sign(r) * Math.min(1, Math.max(0, (Math.abs(r) - .4) / .45)) * 100) / 100; }
 }
 

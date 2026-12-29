@@ -4,6 +4,9 @@ const G = 9.8, HALF_W = 4.115, HALF_L = 11.885, NET_H = 0.95, BASE_Z = 12.4;
 const EARLY = 0.42, LATE = 0.24, SWEET = 0.05; // jendela waktu ayunan, detik
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+// Seberapa jauh (meter) bola melebar jika tangan menyapu penuh ke samping dengan tenaga p.
+const sideways = (p) => 2 + 1.2 * p + 3.8 * p ** 5;
+const BOX = 6.4; // garis servis
 const sgn = (side) => (side ? -1 : 1);
 
 class Sim {
@@ -20,14 +23,15 @@ class Sim {
     this.ready();
   }
 
-  ready() {
+  ready(second) {
+    this.serveNo = second ? 2 : 1;
     const s = this.server, r = 1 - s, ad = (this.pts[0] + this.pts[1]) % 2, d = ad ? -1 : 1;
     const S = this.players[s], R = this.players[r];
     S.tx = sgn(s) * .9 * d; S.tz = sgn(s) * 12.15; R.tx = sgn(r) * 3 * d; R.tz = sgn(r) * 12.7;
     for (const p of this.players) { p.plan = p.pend = p.swing = null; p.mood = ''; p.wait = 0; }
     this.court = d; this.phase = 'ready'; this.phT = this.t; this.rally = 0; this.ball = this.newBall(); this.ball.by = s;
     this.aiServeAt = this.t + this.r(1.5, 2.1);
-    this.cb('ready', { side: s });
+    this.cb('ready', { side: s, second: !!second });
   }
 
   scoreText() {
@@ -54,7 +58,7 @@ class Sim {
     if (this.phase === 'toss' && this.server === side) {
       const dt = this.tossHit - at;
       if (dt > .5) return;
-      p.pend = { seq: sw.seq, power: pw, loft, dir, dt, at: Math.max(this.t + .1, Math.min(this.tossHit, this.t + .3)), serve: true };
+      p.pend = { seq: sw.seq, power: pw, loft, dir, dt, at: Math.max(this.t + .12, Math.min(this.tossHit, this.t + .3)), serve: true };
       this.anim(p, 'serve', p.pend.at); return;
     }
     if (this.t - p.lastSwing < .24) return;
@@ -62,7 +66,7 @@ class Sim {
     if (this.phase === 'rally' && p.plan && !p.plan.done) {
       const dt = p.plan.at - at;
       if (dt < EARLY && dt > -LATE) {
-        p.pend = { seq: sw.seq, power: pw, loft, dir, dt, at: Math.max(p.plan.at, this.t + .1) };
+        p.pend = { seq: sw.seq, power: pw, loft, dir, dt, at: Math.max(p.plan.at, this.t + .12) };
         p.plan.done = true;
         this.anim(p, p.plan.kind, p.pend.at); return;
       }
@@ -110,7 +114,7 @@ class Sim {
     const p = this.players[side], b = this.ball, s = sgn(side), d = this.court;
     b.x = p.x + .3 * s; b.z = p.z - .5 * s; b.y = clamp(b.y, 2.3, 2.95);
     let tx = -s * d * (dir === undefined ? this.r(.5, 3.7) : 2.05), far = this.r(4.9, 6), T = lerp(1.05, .56, clamp(q * .55 + power * .5, 0, 1));
-    if (dir !== undefined) { tx = -s * d * clamp((tx + s * dir * 2) * -s * d, .3, 3.85); T = (far + Math.abs(b.z)) / (lerp(58, 142, power * (.85 + .15 * q)) / 3.6); }
+    if (dir !== undefined) { tx += s * dir * (1.1 + .4 * power + 2.2 * power ** 5); T = (far + Math.abs(b.z)) / (lerp(58, 142, power * (.85 + .15 * q)) / 3.6); }
     return this.launch(side, tx, -s * far, T, .08, 'flat', true);
   }
 
@@ -145,15 +149,15 @@ class Sim {
     const off = h.dt - SWEET, a = clamp(off > 0 ? off / (EARLY - SWEET) : off / (LATE + SWEET), -1, 1), aa = Math.abs(a), smash = pl.kind === 'smash';
     // Arah dan kecepatan datang dari tangan. Waktu ayunan hanya menentukan bersih tidaknya kena bola.
     const off2 = clamp((aa - .5) / .5, 0, 1), pw = clamp(h.power * (1 - .2 * off2), .05, 1), dir = h.dir === undefined ? -pl.fh * a * .7 : h.dir, up = h.loft;
-    // dir 0 = lurus dari tempat bola, 1 = tepat ke pojok. Menyapu penuh ke luar dari pinggir berisiko keluar.
-    const base = b.x * .8, side = s * Math.sign(dir), wide = base * side > 1.9 && Math.abs(dir) > .92 && this.rnd() < .45;
-    const raw = base + Math.abs(dir) * (side * 3.7 - base) + this.r(-1, 1) * (.2 + off2 * .9);
-    let tx = wide ? side * (HALF_W + this.r(.2, .9)) : clamp(raw, -3.75, 3.75), far = lerp(6, 10.6, pw) + Math.max(0, up) * 1.2, kmh = lerp(42, 116, pw), g = G * (1 + .85 * pw), clear = .28, spin = up > .3 ? 'top' : 'flat', T = 0;
+    // dir 0 = lurus dari tempat bola. Makin menyamping dan makin kencang, makin melebar, tanpa pembatas: bisa keluar.
+    const base = clamp(b.x * .8, -3.2, 3.2), outward = base * s * dir > 0 ? Math.abs(dir) : 0;
+    const tx = clamp(base * (1 - .7 * outward) + s * dir * sideways(pw) + this.r(-1, 1) * (.2 + off2 * .9), -9, 9);
+    let far = lerp(6, 10.6, pw) + Math.max(0, up) * (.6 + 2.6 * pw * pw), kmh = lerp(42, 116, pw), g = G * (1 + .85 * pw), clear = .28, spin = up > .3 ? 'top' : 'flat', T = 0;
     if (smash) { kmh = lerp(70, 140, pw); far = lerp(6.5, 10.2, pw); clear = .1; g = G; spin = 'smash'; }
     else if (up > .45 && pw < .42) { T = 2.3; far = lerp(8.4, 11, pw / .42); clear = 2; g = G; spin = 'lob'; }
     else if (up < -.4) { kmh = lerp(36, 74, pw); far = lerp(4.6, 8.8, pw); g = G * .88; clear = .15; spin = 'slice'; if (up < -.75 && pw > .8 && b.y < 1.3 && this.rnd() < .55) { clear = null; far = 9; T = .62; b.y = Math.min(b.y, .8); g = G; } }
     const v = this.launch(p.side, tx, -s * far, T || (far + Math.abs(b.z)) / (kmh / 3.6), clear, spin, false, g);
-    this.cb('timing', { side: p.side, good: aa < .35, text: smash ? 'Smes!' : spin === 'lob' ? 'Lob' : aa < .35 ? 'Mantap!' : a > 0 ? 'Agak cepat' : 'Agak telat', kmh: v, dir, up });
+    const w = this.missText(); this.cb('timing', { side: p.side, good: !w && aa < .35, text: w || (smash ? 'Smes!' : spin === 'lob' ? 'Lob' : aa < .35 ? 'Mantap!' : a > 0 ? 'Agak cepat' : 'Agak telat'), kmh: v, dir, up });
   }
 
   aiHit(p) {
@@ -187,6 +191,23 @@ class Sim {
     return false;
   }
 
+  // Servis pertama gagal: ulangi sekali. Gagal lagi: poin lawan.
+  fault(why) {
+    if (this.serveNo === 2) return this.point(1 - this.ball.by, 'double');
+    for (const p of this.players) { p.plan = p.pend = null; p.tx = p.x; p.tz = p.z; }
+    this.phase = 'fault'; this.phT = this.t; this.cb('fault', { side: this.ball.by, why });
+  }
+  inside(x, z, by, serve) {
+    if (!serve) return Math.abs(x) <= HALF_W + .08 && Math.abs(z) <= HALF_L + .08;
+    const k = -sgn(by) * this.court; return x * k >= -.08 && x * k <= HALF_W + .08 && Math.abs(z) <= BOX + .08;
+  }
+
+  // Bola yang baru dipukul akan jatuh di luar? Sebutkan sebabnya.
+  missText() {
+    const b = this.ball; if (this.inside(b.landX, b.landZ, b.by, b.serve)) return '';
+    return this.inside(b.landX, sgn(1 - b.by) * 3, b.by, b.serve) ? 'Terlalu panjang' : 'Terlalu lebar';
+  }
+
   point(w, why) {
     if (this.phase !== 'rally') return;
     const l = 1 - w, ace = why === 'win' && this.rally === 1 && this.ball.serve;
@@ -195,7 +216,7 @@ class Sim {
     if (this.pts[w] >= 4 && this.pts[w] - this.pts[l] >= 2) { game = true; this.games[w]++; this.pts = [0, 0]; this.server = 1 - this.server; match = this.games[w] >= this.need; }
     for (const p of this.players) { p.plan = p.pend = null; p.tx = p.x; p.tz = p.z; p.mood = p.side === w ? 'win' : 'lose'; }
     this.phase = 'after'; this.phT = this.t; this.hold = match ? 2.6 : game ? 3 : 2.1; this.done = match;
-    this.cb('point', { w, why, game, match, rally: this.rally });
+    this.cb('point', { w, why, wide: Math.abs(this.ball.x) > HALF_W, game, match, rally: this.rally });
   }
 
   step(dt) {
@@ -211,9 +232,9 @@ class Sim {
       if (S.pend && this.t >= S.pend.at) {
         const h = S.pend; S.pend = null;
         if (h.ai) this.serveHit(S.side, this.aiQ, this.aiQ);
-        else { const q = 1 - clamp(Math.abs(h.dt) / .4, 0, 1); const v = this.serveHit(S.side, h.power, q, h.dir || 0); this.cb('timing', { side: S.side, good: q > .7, text: q > .7 ? 'Servis mantap!' : h.dt > 0 ? 'Agak cepat' : 'Agak telat', kmh: v, dir: h.dir || 0, up: 0 }); }
+        else { const q = 1 - clamp(Math.abs(h.dt) / .4, 0, 1); const v = this.serveHit(S.side, h.power, q, h.dir || 0), w = this.missText(); this.cb('timing', { side: S.side, good: !w && q > .7, text: w || (q > .7 ? 'Servis mantap!' : h.dt > 0 ? 'Agak cepat' : 'Agak telat'), kmh: v, dir: h.dir || 0, up: 0 }); }
       } else if (b.y < 1.1 && b.vy < 0) { this.phase = 'ready'; this.phT = this.t; b.held = true; this.aiServeAt = this.t + 1; this.cb('retoss', { side: S.side }); }
-    } else if (this.phase === 'rally' || this.phase === 'after') {
+    } else if (this.phase === 'rally' || this.phase === 'after' || this.phase === 'fault') {
       if (this.phase === 'rally') for (const p of this.players) {
         if (p.pend && this.t >= p.pend.at) { this.playerHit(p); break; }
         if (!p.human && p.plan) {
@@ -223,17 +244,18 @@ class Sim {
       }
       if (b.live) {
         const hadNet = b.net, hit = this.fly(b, dt);
-        if (b.net && !hadNet) { this.cb('net', {}); this.point(1 - b.by, 'net'); }
+        if (b.net && !hadNet) { this.cb('net', {}); if (b.serve && this.phase === 'rally') this.fault('net'); else this.point(1 - b.by, 'net'); }
         if (hit) {
           this.cb('bounce', { x: b.x, z: b.z, n: b.bounces });
           if (this.phase === 'rally') {
             const over = b.z * sgn(b.by) < 0;
-            if (b.bounces === 1) { if (!over || Math.abs(b.x) > HALF_W + .08 || Math.abs(b.z) > HALF_L + .08) this.point(1 - b.by, 'out'); else b.good = true; }
+            if (b.bounces === 1) { if (over && this.inside(b.x, b.z, b.by, b.serve)) b.good = true; else if (b.serve) this.fault('out'); else this.point(1 - b.by, 'out'); }
             else this.point(b.by, 'win');
           }
           if (b.bounces > 6) { b.live = false; }
         }
       }
+      if (this.phase === 'fault' && this.t - this.phT > 1.5) this.ready(true);
       if (this.phase === 'after' && this.t - this.phT > this.hold) { if (this.done) { this.phase = 'over'; this.cb('over', { w: this.games[0] > this.games[1] ? 0 : 1 }); } else this.ready(); }
     }
   }

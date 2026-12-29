@@ -21,6 +21,8 @@ Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam j
 
 - Tangan ke kiri, bola ke kiri. Tangan ke kanan, bola ke kanan. Mendorong ke depan, bola lurus.
 - Makin cepat tangan bergerak, makin kencang dan dalam bolanya.
+- Menyapu terlalu keras ke samping membuat bola melebar keluar, terlalu keras ke atas membuatnya kepanjangan.
+- Servis yang keluar atau kena net diulang sekali. Gagal dua kali berarti poin untuk lawan.
 - Ayunan ke atas memberi topspin, atau lob kalau pelan. Ayunan ke bawah memotong bola.
 - Waktu ayunan menentukan kena atau tidaknya bola dan ketepatannya.
 

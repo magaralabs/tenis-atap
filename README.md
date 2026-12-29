@@ -66,4 +66,4 @@ Spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas un
 
 `vendor/mediapipe` berisi MediaPipe Tasks Vision 1.5.0 dan model Pose Landmarker Lite dari Google (lisensi Apache 2.0, lihat `LICENSE` dan `NOTICE` di folder itu). Baru diunduh saat webcam dinyalakan.
 
-Tidak perlu proses build. Sensor gerak HP dan webcam hanya jalan lewat HTTPS.
+Tidak perlu proses build. Setelah mengubah isi `js/`, jalankan `./versi.sh` supaya peramban pemain mengambil skrip yang baru. Sensor gerak HP dan webcam hanya jalan lewat HTTPS.

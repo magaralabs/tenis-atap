@@ -129,14 +129,20 @@ async function screenApp() {
   $('#suara').onclick = (e) => { Sound.unlock(); Sound.mute(Sound.on); e.currentTarget.setAttribute('aria-pressed', !Sound.on); e.currentTarget.textContent = Sound.on ? 'Suara: nyala' : 'Suara: mati'; };
   // Tingkat grafis: disimpan di peramban, bisa diganti kapan saja
   const GKEY = 'tenis-atap-grafis', gm = $('#menu-grafis'), gb = $('#grafis'), gl = world.R.getContext(), able = (i) => i < 2 || (world.R.capabilities.isWebGL2 && (i < 3 || !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))));
-  let gfx = 1; const gSay = (t = '') => { $('#menu-grafis p').textContent = t; gb.textContent = 'Grafis: ' + LOOKS[gfx].name + (t ? ' (berat)' : ''); };
+  let gfx = 1; const gSay = (t = '', tag = '') => { $('#menu-grafis p').textContent = t; gb.textContent = 'Grafis: ' + LOOKS[gfx].name + tag; };
   gm.innerHTML = LOOKS.map((l, i) => `<button type="button" role="radio" data-g="${i}"${able(i) ? '' : ' disabled'}>${l.name}<small>${able(i) ? l.note : 'Tidak didukung kartu grafis ini'}</small></button>`).join('') + '<p role="status"></p>';
   const gOpen = (o) => { gm.hidden = !o; gb.setAttribute('aria-expanded', o); };
-  const gSet = (i, save) => { gfx = i; if (save) try { localStorage.setItem(GKEY, i); } catch (e) {} for (const b of gm.querySelectorAll('button')) b.setAttribute('aria-checked', +b.dataset.g === i); gb.textContent = 'Memasang…'; requestAnimationFrame(() => setTimeout(() => { if (gfx !== i) return; try { world.setLook(i); gSay(); } catch (e) { console.error(e); if (i > 1) gSet(1); } })); };
-  world.onSlow = () => { if (gfx > 0) gSay(camIn() ? 'Komputer ini kewalahan, jadi gerakan di webcam ikut terlambat. Pilih tingkat yang lebih ringan.' : 'Komputer ini kewalahan. Pilih tingkat yang lebih ringan supaya ayunan terasa cepat.'); };
+  // Label baru ditulis setelah gambar pertama selesai: menyusun bahan bisa makan beberapa detik di kartu grafis tertentu
+  const gMark = () => { for (const b of gm.querySelectorAll('button')) b.setAttribute('aria-checked', +b.dataset.g === gfx); }, later = (f) => requestAnimationFrame(() => setTimeout(f));
+  const gFail = (i, e) => { console.error(e); gfx = 1; gMark(); try { world.setLook(1); } catch (x) {} gSay(`Tingkat ${LOOKS[i].name} gagal dipasang di kartu grafis ini, jadi kembali ke Sedang.`); gOpen(true); };
+  const gSet = (i, save) => {
+    gfx = i; gMark(); if (save) try { localStorage.setItem(GKEY, i); } catch (e) {} gb.textContent = 'Memasang…'; $('#menu-grafis p').textContent = 'Memasang. Bisa beberapa detik.';
+    later(() => { if (gfx !== i) return; try { world.setLook(i); } catch (e) { return gFail(i, e); } later(() => { if (gfx !== i) return; if (i > 1 && world.R.info.programs.some((q) => q.diagnostics && !q.diagnostics.runnable)) return gFail(i, 'shader'); gSay(); }); });
+  };
+  world.onSlow = () => { if (gfx > 0) gSay(camIn() ? 'Komputer ini kewalahan, jadi gerakan di webcam ikut terlambat. Pilih tingkat yang lebih ringan.' : 'Komputer ini kewalahan. Pilih tingkat yang lebih ringan supaya ayunan terasa cepat.', ' (berat)'); };
   gb.onclick = () => { Sound.click(); gOpen(gm.hidden); }; gm.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; Sound.click(); gSet(+b.dataset.g, true); };
   addEventListener('pointerdown', (e) => { if (!gm.hidden && !e.target.closest('#alat')) gOpen(false); });
-  { let g = 1; try { g = +(localStorage.getItem(GKEY) ?? 1); } catch (e) {} if (!LOOKS[g] || !able(g)) g = 1; if (g !== 1) gSet(g); else { for (const b of gm.querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.g === '1'); gSay(); } }
+  { let g = 1; try { g = +(localStorage.getItem(GKEY) ?? 1); } catch (e) {} if (!LOOKS[g] || !able(g)) g = 1; if (g !== 1) gSet(g); else { gMark(); gSay(); } }
   $('#penuh').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); };
   addEventListener('pointerdown', () => Sound.unlock());
   addEventListener('keydown', (e) => {

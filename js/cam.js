@@ -45,7 +45,7 @@ class ArmSwing {
 }
 
 class CamInput {
-  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d), () => o.onToss && o.onToss(i)), body: new BodyRig(), rig: null, rigAt: 0, acted: false })); this.on = false; this.lag = .12; this.canvas = null; }
+  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d), () => o.onToss && o.onToss(i)), body: new BodyRig(), move: new BodyMove((k, d) => o.onMove && o.onMove(i, k, d)), rig: null, rigAt: 0, acted: false })); this.on = false; this.lag = .12; this.canvas = null; }
   get dir() { return new URL('vendor/mediapipe/', document.baseURI).href; }
   hand(i, main) { const a = this.tracks[i].arm; a.main = main; a.h = [[], []]; a.oh = []; a.tossOk = false; }
   // Sendi pemain i yang terbaru, atau null jika sudah basi
@@ -103,7 +103,7 @@ class CamInput {
       else if (ps.length) { const q = ps[0], da = A.x === null ? 1e9 : Math.abs(q.x - A.x), db = B.x === null ? 1e9 : Math.abs(q.x - B.x); hit[da === db ? (q.x < asp / 2 ? 0 : 1) : da < db ? 0 : 1] = q; } }
     T.forEach((k, i) => {
       const q = hit[i]; if (!q) { if (t - k.at > .3) { k.arm.seen = false; k.arm.up = 0; k.arm.h = [[], []]; } k.p = null; return; }
-      k.x = q.x; k.at = t; k.p = q.p; k.asp = asp; k.arm.push(t, q.p); if (k.arm.seen) { k.rig = k.body.push(t, q.p, q.world, k.arm.main); k.rigAt = performance.now(); } k.hold = k.arm.up ? Math.min(1, (t - k.arm.up) / .9) : 0;
+      k.x = q.x; k.at = t; k.p = q.p; k.asp = asp; k.arm.push(t, q.p); if (k.arm.seen) { k.move.push(t, q.p); k.rig = k.body.push(t, q.p, q.world, k.arm.main); k.rigAt = performance.now(); } k.hold = k.arm.up ? Math.min(1, (t - k.arm.up) / .9) : 0;
       if (k.hold >= 1 && !k.acted) { k.acted = true; this.o.onAct(i); } else if (!k.hold) k.acted = false;
     });
     this.o.onSeen(T.map((k) => k.arm.seen));

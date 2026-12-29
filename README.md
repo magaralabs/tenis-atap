@@ -1,6 +1,16 @@
 # Tenis Atap
 
-Game tenis 3D di atap rumah kampung. Layar komputer atau TV jadi lapangan, HP atau webcam jadi raket. Ada juga mode Tiru Pose yang dimainkan dengan seluruh badan.
+Kumpulan game gerak 3D di atap rumah kampung, untuk satu atau dua orang. Layar komputer atau TV menampilkan permainannya, HP atau webcam membaca gerakmu.
+
+| Game | Kontrol | Cara main singkat |
+| --- | --- | --- |
+| Tenis | HP atau webcam | Ayunkan tangan seperti memegang raket |
+| Tiru Pose | Webcam | Tiru bentuk lubang di tembok yang datang |
+| Balap Karung | HP atau webcam | Lompat di tempat sampai garis finis |
+| Kiper Penalti | Webcam | Tepis bola dengan badanmu, atau tendang ke gawang teman |
+| Tebas Buah | HP atau webcam | Tebas buah yang terlempar, hindari petasan |
+
+Pilih permainan di halaman pertama. Alamat dengan `#karung`, `#kiper`, dan seterusnya langsung membuka permainan itu.
 
 ## Main dengan HP
 
@@ -8,7 +18,7 @@ Game tenis 3D di atap rumah kampung. Layar komputer atau TV jadi lapangan, HP at
 2. Pindai kode QR dengan kamera HP, lalu tekan "Aktifkan sensor gerak".
 3. Ayunkan HP saat cincin kuning mengecil sampai pas di cincin putih.
 
-HP kedua yang memindai kode yang sama menjadi Pemain 2, dan layar terbagi dua.
+HP kedua yang memindai kode yang sama menjadi Pemain 2. Di tenis layarnya terbagi dua, di game lain kalian bermain bersebelahan.
 
 ## Main dengan webcam
 
@@ -17,7 +27,7 @@ Orang di kiri layar menjadi Pemain 1, di kanan Pemain 2. Angkat kedua tangan unt
 Servis: ayun sekali untuk melempar bola, ayun lagi untuk memukul.
 Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam juga bisa melawan satu orang dengan HP.
 
-## Gerak karakter
+## Gerak karakter di tenis
 
 - **Webcam:** kedua lengan karakter mengikuti bahu, siku, dan pergelangan tanganmu. Pilih tangan yang memegang raket di lobi.
 - **HP:** raket karakter mengikuti kemiringan HP. Sensor HP tidak tahu letak lengan, jadi lengannya diperkirakan. Kalau raketnya miring, arahkan HP ke layar lalu ketuk "Raket miring?".
@@ -34,7 +44,7 @@ Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam j
 
 ## Tiru Pose
 
-Pilih "Tiru Pose" di atas lobi. Mode ini hanya bisa dimainkan lewat webcam, karena sensor HP tidak tahu letak tangan dan kaki.
+Mode ini hanya bisa dimainkan lewat webcam, karena sensor HP tidak tahu letak tangan dan kaki.
 
 - Tembok dengan lubang berbentuk badan datang ke arahmu. Tiru posenya sebelum tembok sampai. Karaktermu mengikuti gerakmu seperti cermin.
 - Papan di pojok menunjukkan contoh pose. Bagian badan yang sudah pas menyala hijau, dan tepi lubang ikut hijau kalau semuanya pas.
@@ -42,6 +52,26 @@ Pilih "Tiru Pose" di atas lobi. Mode ini hanya bisa dimainkan lewat webcam, kare
 - Nyawanya 3. Dua orang bermain bersebelahan melewati tembok yang sama, dan yang nyawanya habis lebih dulu kalah.
 - Bentuk kaki ikut dinilai kalau seluruh badan sampai mata kaki masuk gambar: rapat, melebar (mulai tembok ke-4), atau satu kaki diangkat ke samping (mulai tembok ke-9). Kalau kaki tidak terlihat, hanya tangan dan miring badan yang dinilai.
 - Berdiri 2–3 meter dari kamera. Untuk dua orang, mundur lebih jauh supaya rentangan tangan tidak saling menutupi.
+
+## Balap Karung
+
+- Lompat di tempat untuk maju. Lintasannya 29 meter, kira-kira 25 lompatan.
+- Lompatan yang jaraknya kurang dari 0,43 detik menambah "Goyah". Kalau penuh, karaktermu jatuh dan butuh 1,6 detik untuk bangun. Irama yang tetap lebih cepat daripada terburu-buru.
+- Sendirian melawan Cici, Embek, atau Jago. Waktu terbaikmu dicatat.
+- Lewat HP, pegang HP erat di dada. Yang dihitung adalah saat badanmu melayang, jadi mengocok HP tidak banyak menolong.
+
+## Kiper Penalti
+
+- Geser badan ke kiri atau kanan dan ulurkan tangan ke lingkaran. Tangan, badan, dan kaki semuanya bisa menepis.
+- Sendirian: nyawanya 3, bola makin cepat dan makin jauh dari badan. Jumlah tepisan terbanyak dicatat.
+- Berdua: Pemain 1 jadi kiper dulu, lalu bertukar setelah 5 tendangan. Penendang menendang sungguhan atau mengayunkan tangan. Arah dan kecepatan bola mengikuti gerakannya, dan tendangan yang terlalu melebar atau terlalu tinggi meleset.
+
+## Tebas Buah
+
+- Ayunkan tangan cepat-cepat melewati buah. Tangan yang diam tidak memotong apa pun.
+- Lewat webcam kedua tangan memegang pedang. Lewat HP, pedangnya menunjuk ke arah HP-mu.
+- Satu buah satu poin, buah naga lima poin. Tiga buah atau lebih berurutan menjadi kombo dengan poin tambahan. Petasan mengurangi 5 poin dan membuatmu pusing sebentar.
+- Waktunya 60 detik, dan 12 detik terakhir hujan buah tanpa petasan. Berdua, kalian mendapat buah yang sama.
 
 ## Grafis
 
@@ -58,7 +88,7 @@ Kalau gambarnya berat, resolusi turun sendiri. Kalau masih berat, tombolnya bert
 
 ## Papan ketik
 
-Spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas untuk lob, panah bawah untuk pukulan potong.
+Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas untuk lob, panah bawah untuk pukulan potong. Balap Karung: spasi untuk melompat. Tebas Buah: gerakkan tetikus.
 
 ## Isi kode
 
@@ -70,6 +100,11 @@ Spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas un
 | `js/cam.js` | Webcam sebagai raket, pelacak lengan satu atau dua orang |
 | `js/net.js` | Sambungan HP ke layar (WebRTC lewat PeerJS) |
 | `js/sim.js` | Fisika bola, waktu ayunan, lawan komputer, skor |
+| `js/gerak.js` | Pembaca gerak badan: lompat, jongkok, geser, tendang |
+| `js/ajang.js` | Dasar aturan semua game selain tenis, dan letak badan karakter |
+| `js/panggung.js` | Dasar gambar semua game selain tenis: lapangan, gerak karakter, kamera |
+| `js/mini.js` | Daftar game di lobi dan tampilan Tiru Pose |
+| `js/karung.js`, `js/kiper.js`, `js/tebas.js` | Aturan, gambar, dan tampilan tiap game |
 | `js/pose.js` | Mode Tiru Pose: daftar pose, penilaian, bentuk lubang, aturan |
 | `js/wall.js` | Gambar mode Tiru Pose: tembok, karakter yang meniru, kamera |
 | `js/scene.js` | Gambar 3D (three.js) |

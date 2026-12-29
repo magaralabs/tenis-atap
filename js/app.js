@@ -12,7 +12,7 @@ async function screenApp() {
   const base = NET.inClaude() ? SHARE_URL : location.href.split('#')[0], link = base + '#hp-' + code.toLowerCase();
   if (base) loadScript(QR_LIB).then(() => { const q = qrcode(0, 'M'); q.addData(link); q.make(); for (const e of document.querySelectorAll('.qr')) e.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => {});
 
-  const sim = new Sim(event), pg = new PoseGame(poseEvent); let game = 'tenis'; // game: 'tenis' atau 'pose' (Tiru Pose)
+  const sim = new Sim(event), first = location.hash.slice(1); let game = 'tenis', mg = null; // mg: aturan permainan yang sedang dipilih, null untuk tenis
   let world;
   try { await loadScript(THREE_LIB); } catch (e) { $('#muat span').textContent = 'Gagal memuat grafis. Cek internet lalu muat ulang.'; return; }
   try { await Promise.race([document.fonts.load('40px "Lilita One"'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
@@ -24,9 +24,9 @@ async function screenApp() {
   const charOf = (s) => (slots[s] ? info.get(slots[s]).char : s === 0 ? keyChar : FOES[foe].char);
   const nameOf = (s) => (duel() ? 'Pemain ' + (s + 1) : s === 0 ? 'Kamu' : FOES[foe].name);
 
-  function demo() { attract = true; if (game === 'pose') return poseDemo(); const a = { speed: 4, react: .15, T: 1.45, spread: .7, err: .05, serve: .5 }; const c = [charOf(0), charOf(1)]; world.stage(duel() ? 'senja' : FOES[foe].stage); world.setPlayers(...c); demo.k = c.join() + foe + duel(); sim.start([{ char: c[0], ai: a }, { char: c[1], ai: a }], 5); }
+  function demo() { attract = true; if (isMini()) return miniStart({ demo: true }); const a = { speed: 4, react: .15, T: 1.45, spread: .7, err: .05, serve: .5 }; const c = [charOf(0), charOf(1)]; world.stage(duel() ? 'senja' : FOES[foe].stage); world.setPlayers(...c); demo.k = c.join() + foe + duel(); sim.start([{ char: c[0], ai: a }, { char: c[1], ai: a }], 5); }
   function begin() {
-    if (phase === 'play') return; Sound.unlock(); if (game === 'pose') return poseBegin(); attract = false; phase = 'play'; paused = false; const d = duel(), c = [charOf(0), charOf(1)];
+    if (phase === 'play') return; Sound.unlock(); if (isMini()) return miniBegin(); attract = false; phase = 'play'; paused = false; const d = duel(), c = [charOf(0), charOf(1)];
     if (c[0] === c[1] && !d) c[1] = (c[1] + 1) % 4;
     world.stage(d ? 'senja' : FOES[foe].stage); world.setPlayers(...c); world.snapCam(d); begin.duel = d; begin.c = c; camView();
     sim.start([{ human: true, char: c[0] }, d ? { human: true, char: c[1] } : { char: c[1], ai: FOES[foe] }], LENGTHS[len]);
@@ -52,22 +52,23 @@ async function screenApp() {
   function board() { const s = sim.scoreText(); [0, 1].forEach((i) => { const e = $('#skor' + i); if (!e) return; e.classList.toggle('servis', sim.server === i); e.querySelector('em').textContent = sim.games[i]; e.querySelector('strong').textContent = s[i]; }); }
 
   // --- ke HP
-  function acts() { if (game === 'pose' && phase === 'play' && !paused) return ['', '']; if (paused) return ['Lanjutkan', 'Lanjutkan']; if (phase === 'lobby') return ['Mulai main', 'Mulai main']; if (phase === 'over') return [$('#lagi').textContent, $('#lagi').textContent]; return [0, 1].map((i) => (sim.phase === 'ready' && sim.server === i ? 'Lempar bola' : sim.phase === 'toss' && sim.server === i ? 'Pukul!' : '')); }
-  function push() { if (net) net.set({ po: game === 'pose' ? 1 : 0, ph: phase, sl: [...slots], ch: [charOf(0), charOf(1)], foe, len, duel: duel(), sc: phase === 'lobby' ? ['0', '0'] : sim.scoreText(), gm: phase === 'lobby' ? [0, 0] : [...sim.games], act: acts(), bz, msg }); }
+  function acts() { if (isMini() && phase === 'play' && !paused) return ['', '']; if (paused) return ['Lanjutkan', 'Lanjutkan']; if (phase === 'lobby') return ['Mulai main', 'Mulai main']; if (phase === 'over') return [$('#lagi').textContent, $('#lagi').textContent]; return [0, 1].map((i) => (sim.phase === 'ready' && sim.server === i ? 'Lempar bola' : sim.phase === 'toss' && sim.server === i ? 'Pukul!' : '')); }
+  function push() { if (net) net.set({ gk: game, ph: phase, sl: [...slots], ch: [charOf(0), charOf(1)], foe, len, duel: duel(), sc: phase === 'lobby' ? ['0', '0'] : sim.scoreText(), gm: phase === 'lobby' ? [0, 0] : [...sim.games], act: acts(), bz, msg }); }
 
   function onPeer(id, s) {
     let p = info.get(id); const nu = !p;
     if (nu) { p = { char: 0, sw: s.sw && s.sw[0], cm: s.cm && s.cm[0], rtt: .12 }; info.set(id, p); }
-    if (!slots.includes(id)) { const i = slots.indexOf(null); if (i >= 0 && (phase !== 'play' || i === 0 || begin.duel)) { slots[i] = id; p.char = CHARS[s.c] ? s.c : i && charOf(0) === 0 ? 1 : 0; if (paused && game === 'tenis' && begin.need()) resume(); changed(); } }
+    if (!slots.includes(id)) { const i = slots.indexOf(null); if (i >= 0 && (phase !== 'play' || i === 0 || begin.duel)) { slots[i] = id; p.char = CHARS[s.c] ? s.c : i && charOf(0) === 0 ? 1 : 0; if (paused && D().hp && begin.need()) resume(); changed(); } }
     const side = slots.indexOf(id); if (side < 0) return;
     if (CHARS[s.c] && s.c !== p.char && phase !== 'play') { p.char = s.c; changed(); }
     if (s.pg === pt && p.pg !== pt) { p.pg = pt; p.rtt = lerp(p.rtt, Math.min(.5, (performance.now() - ptAt) / 1000), .3); }
-    if (Array.isArray(s.sw) && s.sw.every(Number.isFinite) && s.sw.join() !== p.key && !(p.key === undefined && s.sw[0] === p.sw)) { const first = p.sw !== s.sw[0]; p.sw = s.sw[0]; p.key = s.sw.join(); if (phase === 'play' && !paused && game === 'tenis') sim.swing(side, { power: s.sw[1], loft: s.sw[2], dir: s.sw[3], seq: s.sw[0], lag: p.rtt / 2, lob: id.startsWith('cam:') ? 'Ayun tangan ' + (hands[+id[4]] ? 'kiri' : 'kanan') + ' ke atas untuk melempar bola' : '' }); else if (first && phase === 'lobby') wiggle(side); }
+    if (Array.isArray(s.sw) && s.sw.every(Number.isFinite) && s.sw.join() !== p.key && !(p.key === undefined && s.sw[0] === p.sw)) { const first = p.sw !== s.sw[0]; p.sw = s.sw[0]; p.key = s.sw.join(); if (phase === 'play' && !paused && game === 'tenis') sim.swing(side, { power: s.sw[1], loft: s.sw[2], dir: s.sw[3], seq: s.sw[0], lag: p.rtt / 2, lob: id.startsWith('cam:') ? 'Ayun tangan ' + (hands[+id[4]] ? 'kiri' : 'kanan') + ' ke atas untuk melempar bola' : '' }); else if (isMini() && phase === 'play') miniMove(id, 'swing', { power: s.sw[1], loft: s.sw[2], dir: s.sw[3], seq: s.sw[0], first, lag: p.rtt / 2 }); else if (first && phase === 'lobby') wiggle(side); }
+    if (Array.isArray(s.jp) && s.jp[0] !== p.jp) { const old = p.jp; p.jp = s.jp[0]; if (old !== undefined || !nu) miniMove(id, 'hop', { power: clamp(+s.jp[1] || 0, 0, 1) }); }
     if (Array.isArray(s.q) && s.q !== p.q && s.q.length === 4 && s.q.every(Number.isFinite)) { p.q = s.q; p.qAt = performance.now(); }
     if (Array.isArray(s.cm) && s.cm[0] !== p.cm) { p.cm = s.cm[0]; command(s.cm[1], side); }
     if (Array.isArray(s.o) && phase === 'lobby') { const e = $(`#p${side} .rk`); if (e) e.style.transform = `rotate(${+s.o[0] || 0}deg) rotateX(${clamp(+s.o[1] || 0, -80, 80)}deg)`; }
   }
-  function onLeave(id) { info.delete(id); const i = slots.indexOf(id); if (i < 0) return; slots[i] = null; if (phase === 'play' && game === 'tenis') { paused = true; $('#jeda').hidden = false; const c = id.startsWith('cam:'); $('#jeda h2').textContent = c ? 'Webcam mati' : 'HP Pemain ' + (i + 1) + ' terputus'; $('#jeda-teks').textContent = c ? 'Kembali ke lobi untuk menyalakannya lagi, atau pindai kode ini untuk lanjut dengan HP.' : 'Pindai lagi untuk melanjutkan, atau lanjut dengan tombol spasi.'; } else if (i === 0 && slots[1]) { slots[0] = slots[1]; slots[1] = null; } changed(); }
+  function onLeave(id) { info.delete(id); const i = slots.indexOf(id); if (i < 0) return; slots[i] = null; if (phase === 'play' && D().hp && (i === 0 || begin.duel)) { paused = true; $('#jeda').hidden = false; const c = id.startsWith('cam:'); $('#jeda h2').textContent = c ? 'Webcam mati' : 'HP Pemain ' + (i + 1) + ' terputus'; $('#jeda-teks').textContent = c ? 'Kembali ke lobi untuk menyalakannya lagi, atau pindai kode ini untuk lanjut dengan HP.' : 'Pindai lagi untuk melanjutkan, atau lanjut dengan tombol spasi.'; } else if (i === 0 && slots[1]) { slots[0] = slots[1]; slots[1] = null; } changed(); }
   // Gerak tangan pemain asli untuk karakternya, dari webcam atau HP
   function live(side) { const id = slots[side]; if (attract || !id) return null; if (id.startsWith('cam:')) return cam ? cam.live(+id[4]) : null; const p = info.get(id); return p.q && performance.now() - p.qAt < 1200 ? phoneRig(p.q) : null; }
   begin.need = () => slots[0] && (!begin.duel || slots[1]);
@@ -81,76 +82,90 @@ async function screenApp() {
   }
   function again() { if (begin.next) foe = Math.min(2, foe + 1); phase = 'lobby'; begin(); }
 
-  // --- Tiru Pose: tembok berlubang datang, badan pemain harus meniru bentuknya. Pemain i = orang ke-i di webcam.
-  const REK = 'tenis-atap-rekor-pose', num = (v) => v.toFixed(1).replace('.', ','), poseWho = (i) => (people > 1 ? 'Pemain ' + (i + 1) : 'Kamu'), poseStageAt = (k) => (k < 9 ? 'pagi' : k < 19 ? 'senja' : 'malam');
-  function poseChars() { const c = [0, 1].map((i) => (info.has('cam:' + i) ? info.get('cam:' + i).char : (keyChar + i) % 4)); if (c[0] === c[1]) c[1] = (c[1] + 1) % 4; return c; }
-  function poseSwap(i) { const c = poseChars(), id = 'cam:' + i; do c[i] = (c[i] + 1) % 4; while (people > 1 && c[i] === c[1 - i]); if (info.has(id)) info.get(id).char = c[i]; else if (i === 0) keyChar = c[0]; demo(); paint(); push(); }
-  function poseDemo() { world.stage('pagi'); world.setPlayers(...poseChars()); world.act.show(true, people); pg.start(people, { demo: true }); root.classList.remove('dua'); }
-  function posePaint() {
-    const c = poseChars(), on = camOn(); [0, 1].forEach((i) => { const e = $('#p' + i), use = i < people; e.classList.toggle('ada', use); e.querySelector('.rk').className = 'rk polos'; e.querySelector('.wj').innerHTML = use ? face(c[i]) : ''; e.querySelector('b').textContent = use ? CHARS[c[i]].name : 'Pemain kedua'; e.querySelector('small').textContent = use ? (i ? 'Yang di kanan. ' : people > 1 ? 'Yang di kiri. ' : '') + 'Klik untuk ganti karakter' : 'Pilih “2 orang” untuk main bersebelahan'; $('#ganti-' + i).hidden = !use; });
-    $('#cam-nyala').hidden = !on; $('#mulai').textContent = on ? 'Mulai main' : 'Nyalakan webcam'; $('#papan-ketik').hidden = true; let r = 0; try { r = +localStorage.getItem(REK) || 0; } catch (e) {} $('#tiru-rekor').textContent = r ? `Rekormu: ${r} tembok.` : '';
+  // --- permainan selain tenis: aturan dan gambarnya di berkas masing-masing, terdaftar di MINI (lihat mini.js)
+  const D = () => MINI[game], isMini = () => game !== 'tenis', camOnly = () => !D().hp, miniN = () => (camOnly() ? people : duel() ? 2 : 1), miniId = (i) => (camOnly() ? 'cam:' + i : slots[i]), REK = (id) => 'tenis-atap-rekor-' + id;
+  const rek = (id, v) => { try { if (v !== undefined) localStorage.setItem(REK(id), v); return +localStorage.getItem(REK(id)) || 0; } catch (e) { return v || 0; } };
+  const vs = () => !!D().lawan && miniN() === 1; // melawan komputer
+  const ui = { tell, big, world, el: (i) => $('#tp' + i), who: (i) => (miniN() > 1 ? 'Pemain ' + (i + 1) : i ? FOES[foe].name : 'Kamu'), foe: () => FOES[foe], board: miniBoard, push, duar(x, y, z) { Sound.crash(); world.shake = 1; world.burst(x, y, z, 10, 5); }, buzz(i, kind) { bz = [bz[0] + 1, i, kind || 'hit', .6]; push(); }, laju(t) { const e = $('#laju'); ui.lajuT = t; if (!e.classList.contains('awas')) e.textContent = t; }, side: (i) => miniId(i) };
+  function miniChars() {
+    if (!camOnly()) { const c = [charOf(0), charOf(1)]; if (c[0] === c[1]) c[1] = (c[1] + 1) % 4; return c; }
+    const c = [0, 1].map((i) => (info.has('cam:' + i) ? info.get('cam:' + i).char : (keyChar + i) % 4)); if (c[0] === c[1]) c[1] = (c[1] + 1) % 4; return c;
   }
-  function poseBegin() {
-    if (!camOn()) return camToggle(); attract = false; phase = 'play'; paused = false; const c = begin.c = poseChars(); begin.duel = people > 1; begin.next = false; world.stage('pagi'); world.setPlayers(...c); world.act.show(true, people); pg.start(people); camView();
-    root.dataset.ph = 'play'; $('#hasil').hidden = true; root.classList.remove('dua'); root.classList.toggle('sebelah', people > 1);
-    $('#tiru').innerHTML = [...Array(people)].map((_, i) => `<div class="tp" id="tp${i}"><div class="tp-atas">${face(c[i])}<b>${people > 1 ? 'P' + (i + 1) : 'Kamu'}</b><strong>0</strong></div><div class="nyawa"></div><div class="contoh"></div><span></span></div>`).join(''); poseBoard(); $('#laju').textContent = ''; push();
+  function miniSwap(i) { const c = miniChars(), id = 'cam:' + i; do c[i] = (c[i] + 1) % 4; while (people > 1 && c[i] === c[1 - i]); if (info.has(id)) info.get(id).char = c[i]; else if (i === 0) keyChar = c[0]; demo(); paint(); push(); }
+  const miniCount = () => (vs() ? 2 : miniN());
+  function miniStart(o) { const n = miniCount(), c = miniChars(); world.stage(D().stage(vs() ? FOES[foe] : null)); world.setPlayers(...c); world.act.show(true, n); mg.start(n, { ...o, foe: vs() ? FOES[foe] : null }); root.classList.remove('dua'); return c; }
+  function miniPaint() {
+    const c = miniChars(), on = camOn(); [0, 1].forEach((i) => { const e = $('#p' + i), use = i < people; e.classList.toggle('ada', use); e.querySelector('.rk').className = 'rk polos'; e.querySelector('.wj').innerHTML = use ? face(c[i]) : ''; e.querySelector('b').textContent = use ? CHARS[c[i]].name : 'Pemain kedua'; e.querySelector('small').textContent = use ? (i ? 'Yang di kanan. ' : people > 1 ? 'Yang di kiri. ' : '') + 'Klik untuk ganti karakter' : 'Pilih “2 orang” untuk main bersebelahan'; $('#ganti-' + i).hidden = !use; });
+    $('#cam-nyala').hidden = !on; $('#mulai').textContent = on ? 'Mulai main' : 'Nyalakan webcam'; $('#papan-ketik').hidden = true;
   }
-  function poseBoard() { pg.players.forEach((p, i) => { const e = $('#tp' + i); if (!e) return; e.querySelector('strong').textContent = p.ok; const n = e.querySelector('.nyawa'); n.innerHTML = [0, 1, 2].map((k) => `<svg viewBox="0 0 24 22"${k < p.life ? '' : ' class="habis"'}><path d="M12 21C4 15 1 11 1 7a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 4-3 8-11 14z"/></svg>`).join(''); n.setAttribute('role', 'img'); n.setAttribute('aria-label', p.life + ' nyawa'); }); }
-  // Contoh pose: bagian badan yang sudah pas menyala hijau
-  function poseHud() {
-    if (attract || phase !== 'play') return; const w = pg.wall;
-    pg.players.forEach((p, i) => { const e = $('#tp' + i); if (!e) return; const f = p.fit, on = (k) => !!w && !!f && !!p.rig && (k[0] === 'a' ? f.arms[+k[1]] : k[0] === 'l' ? f.legs[+k[1]] : f.lean) <= 1; for (const l of e.querySelectorAll('.contoh line')) l.classList.toggle('pas', on(l.classList[0])); e.classList.toggle('siap', !!w && !!f && f.err <= 1); });
+  function miniBegin() {
+    if (camOnly() && !camOn()) return camToggle(); attract = false; phase = 'play'; paused = false; if (cam) cam.tracks.forEach((t) => t.move.centre()); const c = begin.c = miniStart(); begin.duel = miniN() > 1; begin.next = false; camView();
+    root.dataset.ph = 'play'; $('#hasil').hidden = true; root.classList.toggle('sebelah', c.length > 1 && mg.n > 1); const l = $('#laju'); l.className = ''; l.textContent = ui.lajuT = '';
+    $('#tiru').innerHTML = mg.players.map((_, i) => `<div class="tp" id="tp${i}"><div class="tp-atas">${face(c[i])}<b>${miniN() > 1 ? 'P' + (i + 1) : ui.who(i)}</b><strong>0</strong></div>${D().panel(i, mg, ui)}</div>`).join(''); miniBoard(); push();
   }
-  function poseEvent(k, d) {
-    if (attract) { if (k === 'wall' && d.ok) world.burst(world.act.laneX(d.i, pg.n), 1.6, WALL_AT, 6, 3); return; }
-    if (k === 'count') { big(String(d), d === 3 ? 'Tiru bentuk lubangnya' : ''); Sound.tick(.4); }
-    if (k === 'new') { const s = PoseGame.time(0) / d.T; if (d.id === 10 || d.id === 20) world.stage(poseStageAt(d.id - 1)); [...Array(pg.n)].forEach((_, i) => { const e = $('#tp' + i); e.querySelector('.contoh').innerHTML = poseIcon(d.pose); e.querySelector('span').textContent = d.pose.n; }); $('#laju').textContent = `Tembok ${d.id} · kecepatan ${num(s)}×`; Sound.whoosh(.2); }
-    if (k === 'tick') Sound.tick(d);
-    if (k === 'lost') { const e = $('#laju'); if (d >= 0) { poseEvent.was = e.textContent; e.textContent = (pg.n > 1 ? poseWho(d) : 'Badanmu') + ' tidak terlihat kamera'; } else e.textContent = poseEvent.was || ''; e.classList.toggle('awas', d >= 0); }
-    if (k === 'wall') {
-      const x = world.act.laneX(d.i, pg.n); if (d.ok) { tell(d.i, d.err < .45 ? 'Sempurna!' : d.err < .75 ? 'Lolos!' : 'Nyaris!', true); Sound.pass(d.p.run); world.burst(x, 1.6, WALL_AT, d.err < .45 ? 12 : 6, 4); }
-      else { tell(d.i, 'Nabrak! ' + d.tip); Sound.crash(); world.shake = 1; world.burst(x, 1.4, WALL_AT, 10, 5); } poseBoard();
-    }
-    if (k === 'over') {
-      phase = 'over'; root.dataset.ph = 'over'; const P = pg.players, w = d.w, s = PoseGame.time(0) / PoseGame.time(pg.k - 1); let r = 0; try { r = +localStorage.getItem(REK) || 0; } catch (e) {} const best = Math.max(...P.map((p) => p.ok)), rec = best > r; if (rec) try { localStorage.setItem(REK, best); } catch (e) {}
-      $('#hasil-wajah').innerHTML = face(begin.c[Math.max(0, w)]); $('#hasil h2').textContent = pg.n === 1 ? `${P[0].ok} tembok!` : w < 0 ? 'Seri!' : poseWho(w) + ' menang!';
-      $('#hasil p').textContent = pg.n === 1 ? `Kecepatan terakhir ${num(s)}× · ${rec ? 'rekor baru!' : 'rekormu ' + r + ' tembok'}` : `Tembok yang lolos: ${P[0].ok} lawan ${P[1].ok} · kecepatan terakhir ${num(s)}×`;
-      $('#lagi').textContent = 'Main lagi'; $('#hasil').hidden = false; $('#hasil-cam').hidden = !camOn(); begin.overAt = performance.now(); $('#besar').className = ''; Sound.cheer(true); push();
-    }
+  function miniBoard() { mg.players.forEach((p, i) => { const e = ui.el(i); if (e) D().board(e, p, mg, ui); }); }
+  // Gerak pemain untuk permainan: rig (lengan, kaki), mv (naik, geser, jongkok). null = tidak terlihat kamera
+  function miniInp(i) {
+    const id = miniId(i); if (!id) return { rig: null, mv: null }; if (id.startsWith('cam:')) { const r = cam && cam.live(+id[4]); return r ? { rig: r, mv: cam.tracks[+id[4]].move, cam: true } : null; }
+    const p = info.get(id); return { rig: p && p.q && performance.now() - p.qAt < 1200 ? phoneRig(p.q) : null, mv: null, hp: true };
   }
+  function miniMove(id, kind, d) { if (!isMini() || phase !== 'play' || paused) return; const i = [0, 1].findIndex((k) => miniId(k) === id); if (i >= 0 && i < miniN()) mg.input(i, kind, d); }
+  function miniEvent(k, d) {
+    if (attract) { if (D().peraga) D().peraga(k, d, ui, mg); if (k === 'over') demo(); return; }
+    if (k === 'count') { big(String(d), d === 3 ? (typeof D().aba === 'function' ? D().aba(ui, mg) : D().aba) : ''); Sound.tick(.4); }
+    else if (k === 'go') { big('Mulai!'); Sound.pass(2); if (D().on) D().on(k, d, ui, mg); }
+    else if (k === 'lost') { const e = $('#laju'), id = d >= 0 && miniId(d); e.classList.toggle('awas', d >= 0); e.textContent = d >= 0 ? (miniN() > 1 ? ui.who(d) : 'Badanmu') + ' tidak terlihat kamera' : ui.lajuT || ''; }
+    else if (k === 'over') {
+      const h = D().hasil(mg, d, ui), w = d.w, id = D().rekorId ? D().rekorId(ui) : game, old = D().rekor ? rek(id) : 0, less = !!D().kecil, rec = h.nilai !== undefined && D().rekor && (!old || (less ? h.nilai < old : h.nilai > old)) && h.nilai > 0; if (rec) rek(id, h.nilai);
+      phase = 'over'; root.dataset.ph = 'over'; $('#hasil-wajah').innerHTML = face(begin.c[Math.max(0, w)]); $('#hasil h2').textContent = h.judul || (w < 0 ? 'Seri!' : ui.who(w) === 'Kamu' ? 'Kamu menang!' : ui.who(w) + ' menang!');
+      $('#hasil p').textContent = h.teks + (rec ? ' · rekor baru!' : old && h.nilai !== undefined ? ' · rekor ' + D().rekor(old) : ''); const nx = vs() && w === 0 && foe < 2; begin.next = nx; $('#lagi').textContent = nx ? 'Lawan ' + FOES[foe + 1].name : 'Main lagi';
+      $('#hasil').hidden = false; $('#hasil-cam').hidden = !camOn(); begin.overAt = performance.now(); $('#besar').className = ''; Sound.cheer(true); bz = [bz[0] + 1, Math.max(0, w), 'win', 0]; push();
+    } else D().on(k, d, ui, mg);
+  }
+  const stages = {}, games = {};
+  // Ganti permainan; panggung lama disembunyikan, bukan dibuang
+  function setGame(id, open = true) {
+    if (id !== game || !setGame.ok) { if (world.act && world.act.on) world.act.show(false); setGame.ok = true; const was = game; game = root.dataset.gm = id; try { history.replaceState(null, '', '#' + id); } catch (e) {}
+      if (isMini()) { world.act = stages[id] || (stages[id] = new (D().Stage)(world)); mg = games[id] || (games[id] = new (D().Game)(miniEvent)); if (camOnly()) { if (MINI[was].hp) setGame.was = mode; pick('cam'); } } if (!camOnly() && !MINI[was].hp) pick(setGame.was || 'hp');
+      root.classList.toggle('cam-saja', camOnly()); $('#lobi h1').textContent = D().nama; $('#ket').textContent = D().ket || ''; $('#cara-hp').textContent = isMini() ? 'HP' : 'Raket HP'; if (!setGame.c3) setGame.c3 = $('#cara-3').textContent; $('#cara-3').textContent = isMini() && D().hp ? D().hpMode + '.' : setGame.c3; root.classList.toggle('tanpa-lawan', isMini() && !D().lawan); camSeen.k = ''; if (!camOn()) camIdle(); if (phase === 'lobby') { demo(); paint(); camView(); push(); } }
+    root.dataset.lb = open ? 'atur' : 'pilih';
+  }
+  $('#daftar').innerHTML = Object.entries(MINI).map(([id, m]) => `<button type="button" id="main-${id}"><svg viewBox="0 0 48 48" aria-hidden="true">${m.ikon}</svg><b>${m.nama}</b><small>${m.hp ? 'HP atau webcam' : 'Webcam'}</small></button>`).join('');
+  for (const id of Object.keys(MINI)) $('#main-' + id).onclick = () => { Sound.unlock(); Sound.click(); setGame(id); $('#lobi').scrollTop = 0; };
+  $('#semua').onclick = () => { Sound.click(); root.dataset.lb = 'pilih'; $('#lobi').scrollTop = 0; };
 
   // --- lobi
   function paint() {
-    if (game === 'pose') return posePaint(); $('#cam-nyala').hidden = false;
-    [0, 1].forEach((i) => { const on = !!slots[i], e = $('#p' + i); e.classList.toggle('ada', on); e.querySelector('.wj').innerHTML = on ? face(charOf(i)) : ''; e.querySelector('b').textContent = on ? CHARS[charOf(i)].name : i ? 'Raket kedua' : 'Raket pertama'; const cam = isCam(i); $('#ganti-' + i).hidden = !cam && !(i === 0 && !on); e.querySelector('.rk').className = 'rk'; e.querySelector('small').textContent = cam ? 'Webcam. Klik untuk ganti karakter' : on ? 'Tersambung. Coba ayunkan!' : i ? 'Opsional, untuk main berdua' : 'Menunggu HP…'; });
-    $('#lawan').innerHTML = duel() ? `<p>Dua pemain siap: Pemain 1 lawan Pemain 2, layar dibagi dua.</p>` : FOES.map((f, i) => `<button type="button" id="foe-${i}" aria-pressed="${i === foe}">${face(f.char)}<b>${f.name}</b><small>${f.level}</small></button>`).join('');
+    let R = D().rekor ? rek(D().rekorId ? D().rekorId(ui) : game) : 0; $('#rekor').textContent = R ? 'Rekormu: ' + D().rekor(R) + '.' : ''; if (camOnly()) return miniPaint(); $('#cam-nyala').hidden = false;
+    [0, 1].forEach((i) => { const on = !!slots[i], e = $('#p' + i); e.classList.toggle('ada', on); e.querySelector('.wj').innerHTML = on ? face(charOf(i)) : ''; e.querySelector('b').textContent = on ? CHARS[charOf(i)].name : isMini() ? (i ? 'Pemain kedua' : 'Pemain pertama') : i ? 'Raket kedua' : 'Raket pertama'; const cam = isCam(i); $('#ganti-' + i).hidden = !cam && !(i === 0 && !on); e.querySelector('.rk').className = 'rk'; e.querySelector('small').textContent = cam ? 'Webcam. Klik untuk ganti karakter' : on ? 'Tersambung. Coba ayunkan!' : i ? 'Opsional, untuk main berdua' : 'Menunggu HP…'; });
+    $('#lawan').innerHTML = duel() ? `<p>Dua pemain siap: Pemain 1 lawan Pemain 2${isMini() ? '' : ', layar dibagi dua'}.</p>` : FOES.map((f, i) => `<button type="button" id="foe-${i}" aria-pressed="${i === foe}">${face(f.char)}<b>${f.name}</b><small>${f.level}</small></button>`).join('');
     if (!duel()) FOES.forEach((f, i) => { $('#foe-' + i).onclick = () => { foe = i; Sound.unlock(); Sound.click(); changed(); }; });
     $('#panjang').innerHTML = LENGTHS.map((n, i) => `<button type="button" id="len-${i}" aria-pressed="${i === len}">${n} game</button>`).join(''); LENGTHS.forEach((n, i) => { $('#len-' + i).onclick = () => { len = i; Sound.click(); changed(); }; });
-    $('#mulai').textContent = slots[0] ? 'Mulai main' : 'Coba tanpa HP'; $('#papan-ketik').hidden = !!slots[0];
+    $('#mulai').textContent = slots[0] ? 'Mulai main' : 'Coba tanpa HP'; $('#papan-ketik').hidden = !!slots[0]; $('#papan-ketik').innerHTML = D().tombol || begin.keys;
   }
-  [0, 1].forEach((i) => { $('#ganti-' + i).onclick = () => { Sound.unlock(); Sound.click(); if (game === 'pose') return poseSwap(i); if (slots[i]) { const p = info.get(slots[i]), other = slots[1 - i] ? charOf(1 - i) : -1; do p.char = (p.char + 1) % 4; while (p.char === other); } else keyChar = (keyChar + 1) % 4; changed(); }; });
+  [0, 1].forEach((i) => { $('#ganti-' + i).onclick = () => { Sound.unlock(); Sound.click(); if (camOnly()) return miniSwap(i); if (slots[i]) { const p = info.get(slots[i]), other = slots[1 - i] ? charOf(1 - i) : -1; do p.char = (p.char + 1) % 4; while (p.char === other); } else keyChar = (keyChar + 1) % 4; changed(); }; });
 
   // --- webcam: tiap orang di depan kamera diperlakukan seperti satu raket HP
   let cam = null, people = 1, camBusy = false, mode = 'hp', hands = [1, 1]; // hands: tangan pemegang raket tiap orang di webcam, 1 = kanan
   const camSay = (t) => { $('#cam-status').textContent = t; }, camOn = () => !!(cam && cam.on);
-  const camIdle = () => camSay((game === 'pose' ? 'Mundur 2–3 meter sampai rentangan tangan masuk gambar.' : 'Berdiri 2–3 meter dari kamera.') + ' Video diproses di perangkat ini dan tidak dikirim.');
+  const camIdle = () => camSay((isMini() ? 'Mundur 2–3 meter sampai ' + (D().kaki ? 'seluruh badan' : 'rentangan tangan') + ' masuk gambar.' : 'Berdiri 2–3 meter dari kamera.') + ' Video diproses di perangkat ini dan tidak dikirim.');
   function camJoin() {
     for (let i = 0; i < 2; i++) { const id = 'cam:' + i, want = camOn() && i < people, has = info.has(id); if (want && !has) { onPeer(id, {}); if (slots.includes(id)) info.get(id).rtt = .24; } else if (!want && has) onLeave(id); }
-    const full = [...Array(people)].some((_, i) => !slots.includes('cam:' + i)); if (camOn() && full && game === 'tenis') camSay('Tempat pemain penuh. Putuskan raket HP dulu untuk ' + people + ' orang di webcam.');
+    const full = [...Array(people)].some((_, i) => !slots.includes('cam:' + i)); if (camOn() && full && !camOnly()) camSay('Tempat pemain penuh. Putuskan raket HP dulu untuk ' + people + ' orang di webcam.');
   }
-  function camView() { if (game === 'pose') { if (phase === 'lobby') posePaint(); else if (phase === 'play' && !camOn() && !paused) { paused = true; $('#jeda').hidden = false; $('#jeda h2').textContent = 'Webcam mati'; $('#jeda-teks').textContent = 'Kembali ke lobi untuk menyalakannya lagi.'; } } if (cam) cam.canvas = phase === 'lobby' ? $('#cam-lobi') : $('#cam-hud'); $('#cam-hud').hidden = !camOn() || phase === 'lobby'; $('#cam-lobi').hidden = !camOn(); $('#cam-kosong').style.display = camOn() ? 'none' : ''; $('#cam-nyala').textContent = camOn() ? 'Matikan webcam' : 'Nyalakan webcam'; }
+  function camView() { if (camOnly()) { if (phase === 'lobby') paint(); else if (phase === 'play' && !camOn() && !paused) { paused = true; $('#jeda').hidden = false; $('#jeda h2').textContent = 'Webcam mati'; $('#jeda-teks').textContent = 'Kembali ke lobi untuk menyalakannya lagi.'; } } if (cam) cam.canvas = phase === 'lobby' ? $('#cam-lobi') : $('#cam-hud'); $('#cam-hud').hidden = !camOn() || phase === 'lobby'; $('#cam-lobi').hidden = !camOn(); $('#cam-kosong').style.display = camOn() ? 'none' : ''; $('#cam-nyala').textContent = camOn() ? 'Matikan webcam' : 'Nyalakan webcam'; }
   function camSeen(s) {
     if (phase !== 'lobby' || camSeen.k === s.join()) return; camSeen.k = s.join(); const n = s.filter(Boolean).length;
-    camSay(n < people ? (game === 'pose' && people === 1 ? 'Mundur sampai kedua tangan yang direntangkan masuk gambar.' : people === 2 ? (n ? 'Baru satu orang terlihat. Berdiri berdampingan.' : 'Berdiri berdampingan, badan atas terlihat.') : 'Mundur sampai badan atas terlihat.') : game === 'pose' ? 'Terlihat! Angkat kedua tangan untuk mulai.' : 'Terlihat! Coba ayun, lalu angkat kedua tangan untuk mulai.');
+    camSay(n < people ? (isMini() && people === 1 ? D().mundur || 'Mundur sampai kedua tangan yang direntangkan masuk gambar.' : people === 2 ? (n ? 'Baru satu orang terlihat. Berdiri berdampingan.' : 'Berdiri berdampingan, badan atas terlihat.') : 'Mundur sampai badan atas terlihat.') : isMini() ? 'Terlihat! Angkat kedua tangan untuk mulai.' : 'Terlihat! Coba ayun, lalu angkat kedua tangan untuk mulai.');
   }
   async function camToggle() {
     if (camBusy) return; Sound.unlock(); if (camOn()) { cam.stop(); camJoin(); camIdle(); camView(); return; }
     camBusy = true; $('#cam-nyala').disabled = true; camSay('Meminta izin kamera…');
     if (!cam) cam = new CamInput({
-      onSwing(i, n, p, l, f, d) { const id = 'cam:' + i; if (!info.has(id)) return; info.get(id).rtt = cam.lag * 2; onPeer(id, { sw: [n, p, l, d] }); },
+      onSwing(i, n, p, l, f, d) { const id = 'cam:' + i; if (camOnly()) return miniMove(id, 'swing', { power: p, loft: l, dir: d, seq: n, final: f }); if (!info.has(id)) return; info.get(id).rtt = cam.lag * 2; onPeer(id, { sw: [n, p, l, d] }); },
       onToss(i) { const s = slots.indexOf('cam:' + i); if (s >= 0 && phase === 'play' && !paused && game === 'tenis') sim.throwUp(s); },
       onAct(i) { if (phase === 'over' && performance.now() - begin.overAt < 2200) return; if (phase !== 'play' || paused) command('act', Math.max(0, slots.indexOf('cam:' + i))); },
-      onSeen: camSeen, onLoad: (p) => camSay('Memuat pelacak gerak… ' + p + '%'), onEnd() { cam.stop(); camJoin(); camIdle(); camView(); } });
+      onMove(i, k, d) { miniMove('cam:' + i, k, d); }, onSeen: camSeen, onLoad: (p) => camSay('Memuat pelacak gerak… ' + p + '%'), onEnd() { cam.stop(); camJoin(); camIdle(); camView(); } });
     cam.sens(camToggle.sens || 1); hands.forEach((h, i) => cam.hand(i, h));
     try { await cam.start(people); camSeen.k = ''; camSay('Berdiri di depan kamera.'); camJoin(); }
     catch (e) { camSay({ NotAllowedError: 'Kamera belum diizinkan. Izinkan kamera untuk halaman ini, lalu coba lagi.', NotFoundError: 'Tidak ada webcam di perangkat ini.', NotReadableError: 'Webcam sedang dipakai aplikasi lain.' }[e.name] || 'Webcam tidak bisa dipakai di sini. Coba lewat Chrome atau Edge.'); }
@@ -160,10 +175,9 @@ async function screenApp() {
   $('#cara-hp').onclick = () => { Sound.click(); pick('hp'); }; $('#cara-cam').onclick = () => { Sound.click(); pick('cam'); };
   const handUi = () => hands.forEach((h, i) => { const e = $('#cam-t' + i); e.hidden = i >= people; e.textContent = people > 1 ? 'P' + (i + 1) + ' raket ' + (h ? 'kanan' : 'kiri') : 'Raket di tangan ' + (h ? 'kanan' : 'kiri'); });
   [0, 1].forEach((i) => { $('#cam-t' + i).onclick = () => { hands[i] = 1 - hands[i]; if (cam) cam.hand(i, hands[i]); Sound.click(); handUi(); }; }); handUi();
-  const many = async (n) => { people = n; handUi(); $('#cam-1').setAttribute('aria-pressed', n === 1); $('#cam-2').setAttribute('aria-pressed', n === 2); if (camOn()) { camSeen.k = ''; camSay('Berdiri di depan kamera.'); await cam.setPeople(n); camJoin(); } if (game === 'pose' && phase === 'lobby') { demo(); paint(); } };
+  const many = async (n) => { people = n; handUi(); $('#cam-1').setAttribute('aria-pressed', n === 1); $('#cam-2').setAttribute('aria-pressed', n === 2); if (camOn()) { camSeen.k = ''; camSay('Berdiri di depan kamera.'); await cam.setPeople(n); camJoin(); } if (isMini() && phase === 'lobby') { demo(); paint(); } };
   $('#cam-1').onclick = () => many(1); $('#cam-2').onclick = () => many(2); $('#cam-nyala').onclick = camToggle; camIdle();
 
-  { let was = 'hp'; for (const g of ['tenis', 'pose']) $('#main-' + g).onclick = () => { if (game === g) return; Sound.unlock(); Sound.click(); game = root.dataset.gm = g; if (g === 'pose') { was = mode; pick('cam'); } else pick(was); for (const q of ['tenis', 'pose']) $('#main-' + q).setAttribute('aria-pressed', q === g); camSeen.k = ''; if (!camOn()) camIdle(); demo(); paint(); camView(); push(); }; }
   $('#mulai').onclick = begin; $('#lagi').onclick = again; $('#ke-lobi').onclick = lobby; $('#keluar').onclick = lobby; $('#jeda-lobi').onclick = lobby;
   $('#jeda-lanjut').onclick = resume;
   $('#suara').onclick = (e) => { Sound.unlock(); Sound.mute(Sound.on); e.currentTarget.setAttribute('aria-pressed', !Sound.on); e.currentTarget.textContent = Sound.on ? 'Suara: nyala' : 'Suara: mati'; };
@@ -187,11 +201,12 @@ async function screenApp() {
   addEventListener('pointerdown', () => Sound.unlock());
   addEventListener('keydown', (e) => {
     if (e.repeat || phase !== 'play') return; const k = e.code; if (!['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(k)) return; e.preventDefault(); Sound.unlock();
-    if (k === 'Escape' && !gm.hidden) return gOpen(false); if (k === 'Escape') return lobby(); if (!paused && game === 'tenis') sim.swing(0, { power: k === 'ArrowUp' ? .35 : .62, loft: k === 'ArrowUp' ? .8 : k === 'ArrowDown' ? -.7 : 0, dir: k === 'ArrowLeft' ? -.55 : k === 'ArrowRight' ? .55 : 0, seq: 'k' + ++keySeq, quick: true });
+    if (k === 'Escape' && !gm.hidden) return gOpen(false); if (k === 'Escape') return lobby(); if (!paused && isMini()) mg.input(0, 'key', k); else if (!paused) sim.swing(0, { power: k === 'ArrowUp' ? .35 : .62, loft: k === 'ArrowUp' ? .8 : k === 'ArrowDown' ? -.7 : 0, dir: k === 'ArrowLeft' ? -.55 : k === 'ArrowRight' ? .55 : 0, seq: 'k' + ++keySeq, quick: true });
   });
+  for (const ev of ['pointerdown', 'pointermove']) $('#lapangan').addEventListener(ev, (e) => { if (isMini() && phase === 'play' && !slots[0] && !paused) mg.input(0, 'pointer', { x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2, down: ev === 'pointerdown' }); });
   $('#lapangan').addEventListener('pointerdown', (e) => { if (phase === 'play' && !slots[0] && !paused && game === 'tenis') sim.swing(0, { power: .62, dir: clamp((e.clientX / innerWidth - .5) * 2, -1, 1) * .7, seq: 'k' + ++keySeq, quick: true }); });
 
-  lobby(); Sound.music(1);
+  begin.keys = $('#papan-ketik').innerHTML; lobby(); setGame(MINI[first] ? first : 'tenis', !!MINI[first]); Sound.music(1);
   openNet({ code, role: 'ly', onPeer, onLeave, onLink(ok) { $('#sambung').textContent = ok ? 'Siap menerima raket' : 'Menyambungkan…'; $('#sambung').classList.toggle('ok', ok); } })
     .then((n) => { net = n; push(); announceScreen(code); setInterval(() => { if (slots.some(Boolean)) { pt++; ptAt = performance.now(); net.set({ pt }); } }, 1500); })
     .catch(() => { $('#sambung').textContent = 'Sambungan HP tidak tersedia di sini. Kamu tetap bisa main dengan spasi.'; });
@@ -200,11 +215,11 @@ async function screenApp() {
   let last = performance.now(), acc = 0;
   (function loop(now) {
     requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
-    if (game === 'pose') { Sound.lvl = phase === 'play' ? .6 : 1; if (!paused) pg.step(dt, attract ? [] : pg.players.map((_, i) => (cam ? cam.live(i) : null))); poseHud(); world.act.draw(pg, dt, { attract }); return; }
+    if (isMini()) { Sound.lvl = D().senyap && !attract ? 0 : phase === 'play' ? .6 : 1; if (!paused) mg.step(dt, attract ? [] : mg.players.map((_, i) => { const q = vs() && i ? {} : miniInp(i); return D().inp ? D().inp(q) : q; })); if (!attract && phase === 'play' && D().frame) mg.players.forEach((p, i) => { const e = ui.el(i); if (e) D().frame(e, p, mg, ui); }); world.act.draw(mg, dt, { attract }); return; }
     if (!paused) { acc += dt; while (acc >= 1 / 120) { sim.step(1 / 120); acc -= 1 / 120; } }
     Sound.lvl = phase === 'play' ? .45 : 1; world.live = [live(0), live(1)]; world.draw(sim, dt, { attract, split: !attract && begin.duel });
   })(last);
-  window.__atap = { sim, pg, world, slots, code, cam: () => cam, state: () => ({ game, phase, paused, foe, len }) };
+  window.__atap = { sim, get pg() { return mg; }, world, input: miniMove, slots, code, cam: () => cam, state: () => ({ game, phase, paused, foe, len }) };
 }
 
 {

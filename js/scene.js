@@ -11,13 +11,13 @@ class World {
     const R = this.R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     this.S = new THREE.Scene(); this.S.fog = new THREE.Fog('#fff', 60, 300);
-    this.cams = [0, 1].map(() => new THREE.PerspectiveCamera(46, 1, .1, 600));
+    this.cams = [0, 1].map(() => new THREE.PerspectiveCamera(46, 1, .25, 600));
     this.cams.forEach((c) => { c.look = new THREE.Vector3(); });
     this.hemi = new THREE.HemisphereLight('#fff', '#888', .7); this.S.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight('#fff', 1.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 1, far: 80 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     this.S.add(sun, sun.target);
-    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = []; this.live = [null, null]; this.inst = []; this.flats = []; this.kind = ''; this.look = new Look(this); this.track = 0; this.act = new PoseStage(this);
+    this.mats = {}; this.maxPr = 2; this.shake = 0; this.birds = []; this.cloth = []; this.kites = []; this.parts = []; this.players = []; this.live = [null, null]; this.inst = []; this.flats = []; this.kind = ''; this.look = new Look(this); this.track = null; this.act = null;
     this.sky(); this.court(); this.town(); this.props(); this.ballKit();
     this.stage('pagi'); this.t = 0;
   }
@@ -47,7 +47,7 @@ class World {
   court() {
     const c = this.cc = document.createElement('canvas'); c.width = 1024; c.height = 1792; this.ctex = new THREE.CanvasTexture(c); this.ctex.encoding = THREE.sRGBEncoding; this.ctex.anisotropy = 8;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(20, 35), new THREE.MeshStandardMaterial({ map: this.ctex, roughness: .92 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; this.S.add(f); f.material.userData.kind = 'lantai'; this.kind = 'semen';
-    this.mesh(new THREE.BoxGeometry(21, 9, 36), '#d9b38c', 0, -4.52, 0, this.S, false);
+    this.mesh(new THREE.BoxGeometry(21, 9, 36), '#d9b38c', 0, -4.62, 0, this.S, false);
     this.kind = 'jemur'; const net0 = this.S.children.length;
     // net
     const n = document.createElement('canvas'); n.width = n.height = 32; const x = n.getContext('2d'); x.strokeStyle = 'rgba(20,28,40,.85)'; x.lineWidth = 3; x.strokeRect(0, 0, 32, 32);
@@ -60,7 +60,7 @@ class World {
   paintCourt(p) {
     const real = this.look.real, wd = real ? 2048 : 1024; if (this.cc.width !== wd) { this.cc.width = wd; this.cc.height = wd * 1.75; this.ctex.dispose(); }
     const c = this.cc, x = c.getContext('2d'), k = c.width / 20, X = (v) => (v + 10) * k, Y = (v) => (v + 17.5) * c.height / 35, ky = c.height / 35;
-    x.fillStyle = p.out; x.fillRect(0, 0, c.width, c.height); if (this.track) return this.paintTrack(p, x, k, ky, X, Y);
+    x.fillStyle = p.out; x.fillRect(0, 0, c.width, c.height); if (this.track) { this.track(p, x, k, ky, X, Y); this.ctex.needsUpdate = true; return; }
     x.fillStyle = 'rgba(255,255,255,.045)'; if (!real) for (let i = 0; i < 900; i++) x.fillRect((i * 797) % 1024, (i * 1193) % 1792, 3 + i % 9, 2);
     x.fillStyle = p.court; x.fillRect(X(-5.5), Y(-12.9), 11 * k, 25.8 * ky);
     x.fillStyle = 'rgba(0,0,0,.05)'; if (!real) for (let i = 0; i < 9; i++) x.fillRect(X(-5.5), Y(-12.9 + i * 2.87), 11 * k, 1.43 * ky);
@@ -69,13 +69,6 @@ class World {
     x.font = `${1.7 * k}px "Lilita One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,244,214,.92)';
     x.fillText('TENIS ATAP', X(0), Y(15.1)); x.save(); x.translate(X(0), Y(-15.1)); x.rotate(Math.PI); x.fillText('TENIS ATAP', 0, 0); x.restore();
     this.ctex.needsUpdate = true;
-  }
-
-  // Lapangan untuk mode Tiru Pose: lintasan tembok dengan panah ke arah pemain
-  paintTrack(p, x, k, ky, X, Y) {
-    const n = this.track, w = n > 1 ? 5.1 : 3.3; x.fillStyle = p.court; x.fillRect(X(-w), Y(-17.5), 2 * w * k, 35 * ky); x.fillStyle = '#fff'; for (const s of [-1, 1]) x.fillRect(X(s * w - .09), Y(-17.5), .18 * k, 35 * ky);
-    for (let i = 0; i < n; i++) { const a = n > 1 ? (i ? LANE : -LANE) : 0; for (let z = -14.5, j = 0; z < 4; z += 2.1, j++) { x.globalAlpha = .16 + j * .05; x.beginPath(); for (const [q, d] of [[-1, 0], [0, .8], [1, 0], [1, .55], [0, 1.35], [-1, .55]]) x.lineTo(X(a + q), Y(z + d)); x.fill(); } x.globalAlpha = 1; x.lineWidth = .13 * k; x.strokeStyle = '#ffd23f'; x.beginPath(); x.ellipse(X(a), Y(WALL_AT), 1.05 * k, .8 * ky, 0, 0, 7); x.stroke(); }
-    x.font = `${1.5 * k}px "Lilita One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,244,214,.92)'; x.fillText('TIRU POSE', X(0), Y(9.6)); this.ctex.needsUpdate = true;
   }
 
   town() {
@@ -158,7 +151,7 @@ class World {
     this.look.stage(id); this.paintCourt(p);
   }
 
-  setPlayers(a, b) { for (const p of this.players) this.S.remove(p.g); this.players = [a, b].map((i, s) => { const p = this.animal(CHARS[i]); p.g.rotation.y = s ? Math.PI : 0; p.side = s; this.S.add(p.g); this.look.adopt(p); (p.glint || []).forEach((o) => { o.visible = !this.look.real; }); return p; }); this.look.fur(); }
+  setPlayers(a, b) { for (const p of this.players) { this.S.remove(p.g); p.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } this.players = [a, b].map((i, s) => { const p = this.animal(CHARS[i]); p.g.rotation.y = s ? Math.PI : 0; p.side = s; this.S.add(p.g); this.look.adopt(p); (p.glint || []).forEach((o) => { o.visible = !this.look.real; }); return p; }); this.look.fur(); }
 
   // Hewan menghadap -z. Tangan kanan (+x) memegang raket.
   animal(c) {
@@ -284,7 +277,6 @@ class World {
   }
 
   draw(sim, dt, o) {
-    if (this.act.on) { this.act.show(false); this.players.forEach((P) => { P.g.visible = true; }); }
     this.t = sim.t; const T = performance.now() / 1000, b = sim.ball;
     sim.players.forEach((p, i) => this.players[i] && this.pose(this.players[i], p, sim, dt));
     const show = sim.phase !== 'idle' && sim.phase !== 'over'; this.ball.visible = show; const bp = this.ball.position.set(b.x, b.y, b.z);

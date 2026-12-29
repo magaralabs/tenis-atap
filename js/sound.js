@@ -13,6 +13,10 @@ const Sound = {
   whoosh(p = .5) { this.hiss(900 + p * 900, 1.1, .2, .16 + p * .2, 'bandpass', .07); },
   net() { this.hiss(420, .7, .24, .4); },
   cheer(big) { this.hiss(1100, .5, big ? 2.4 : 1.2, big ? .3 : .16, 'bandpass', .25); if (big) [0, 1, 2, 4].forEach((n, i) => this.tone(this.note(n + 5), .5, .16, 'triangle', this.note(n + 5), i * .12)); },
+  boing(p = .5, v = 1) { this.tone(190 + p * 90, .16, .3 * v, 'sine', 330 + p * 160); this.hiss(500, .8, .05, .16 * v); },
+  kick() { this.tone(150, .12, .6, 'sine', 60); this.hiss(900, .7, .06, .4); this.tone(2300, .16, .06, 'square', 2360); },
+  slash(n = 0) { this.hiss(2600 + n * 200, .9, .11, .3, 'bandpass', .015); this.hiss(700, .7, .09, .35); this.tone(this.note(8 + Math.min(6, n)), .12, .16, 'triangle'); },
+  sumbu() { this.hiss(5200, .5, .5, .1, 'bandpass', .1); },
   // Tiru Pose: lolos (makin beruntun makin tinggi), menabrak, dan ketukan saat tembok hampir sampai
   pass(run) { const n = 4 + Math.min(8, run); [0, 2, 4].forEach((k, i) => this.tone(this.note(n + k), .3, .22, 'triangle', this.note(n + k), i * .06)); this.whoosh(.8); },
   crash() { this.tone(130, .32, .7, 'sine', 42); this.hiss(320, .6, .3, .6); this.tone(500, .4, .16, 'square', 110, .05); },

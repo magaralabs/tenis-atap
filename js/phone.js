@@ -51,6 +51,7 @@ function phoneApp(startCode) {
 
   // --- sensor
   const det = new SwingDetector((n, p, l, final, d) => { send(n, p, l, d); if (!final) { flash(p); Sound.whoosh(p); } });
+  const jump = (n, p) => { if (net) net.set({ jp: [n, p] }); flash(.5); }, hop = new HopDetector(jump);
   const send = (n, p, l, d) => { if (net) net.set({ sw: d === undefined ? [n, p, l] : [n, p, l, d] }); };
   const flash = (p) => { const r = $('#raket'); r.style.setProperty('--p', p); r.classList.remove('ayun'); void r.offsetWidth; r.classList.add('ayun'); };
   let oT = 0;
@@ -60,7 +61,7 @@ function phoneApp(startCode) {
   function onMotion(e) {
     const t = e.timeStamp ? e.timeStamp / 1000 : performance.now() / 1000; motion = true;
     det.push(t, e.acceleration, e.accelerationIncludingGravity, e.rotationRate);
-    att.push(t, e.accelerationIncludingGravity, e.rotationRate);
+    att.push(t, e.accelerationIncludingGravity, e.rotationRate); if (S && S.ph === 'play' && (MINI[S.gk] || {}).lompat) hop.push(t, e.accelerationIncludingGravity);
     if (net && S && (S.ph === 'play' || S.ph === 'over') && t - qT > (net.kind === 'room' ? .066 : .024)) { const q = att.q; if (q) { qT = t; net.set({ q: q.map((v) => Math.round(v * 1000) / 1000) }); } }
     const u = det.up; if (u && net && S && S.ph === 'lobby' && t - oT > .07) { oT = t; const x = u.x * flip, y = u.y * flip, z = u.z * flip; net.set({ o: [Math.round(Math.atan2(-x, y) * 57.3), Math.round(Math.atan2(z, Math.hypot(x, y)) * 57.3)] }); }
   }
@@ -86,7 +87,7 @@ function phoneApp(startCode) {
   // --- usapan: selalu bisa, juga saat sensor aktif
   let g = null; const pad = $('#raket');
   pad.addEventListener('pointerdown', (e) => { Sound.unlock(); g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; pad.setPointerCapture(e.pointerId); });
-  pad.addEventListener('pointermove', (e) => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, d = Math.hypot(dx, dy), dt = Math.max(8, e.timeStamp - g.t); if (d > 46) { const p = Math.min(1, Math.max(.2, d / dt / 2.4)), l = -dy / d * .9; g = null; det.n++; send(det.n, Math.round(p * 100) / 100, Math.round(l * 100) / 100, sideAim(dx / d)); flash(p); Sound.whoosh(p); } else if (dt > 260) g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
+  pad.addEventListener('pointermove', (e) => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, d = Math.hypot(dx, dy), dt = Math.max(8, e.timeStamp - g.t); if (d > 46) { const p = Math.min(1, Math.max(.2, d / dt / 2.4)), l = -dy / d * .9; g = null; if (S && (MINI[S.gk] || {}).lompat) { jump(++hop.n, p); return; } det.n++; send(det.n, Math.round(p * 100) / 100, Math.round(l * 100) / 100, sideAim(dx / d)); flash(p); Sound.whoosh(p); } else if (dt > 260) g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
   for (const k of ['pointerup', 'pointercancel']) pad.addEventListener(k, () => { g = null; });
 
   // --- tampilan
@@ -106,8 +107,8 @@ function phoneApp(startCode) {
     const ch = Array.isArray(S.ch) ? S.ch[slot] : 0, lobby = S.ph === 'lobby'; if (render.ch !== ch) { render.ch = ch; $('#raket-wajah').innerHTML = face(ch); }
     [...$('#pilih').children].forEach((b, i) => b.setAttribute('aria-pressed', i === ch)); $('#hp-lobi').hidden = !lobby;
     const f = FOES[S.foe] || FOES[0]; $('#hp-foe b').textContent = S.duel ? 'Pemain ' + (2 - slot) : f.name + ' · ' + f.level; $('#hp-foe').disabled = !!S.duel; $('#hp-len b').textContent = (LENGTHS[S.len] || 1) + ' game';
-    $('#hp-skor').hidden = lobby || !!S.po; if (!lobby && !S.po && Array.isArray(S.sc)) { $('#hp-skor b').textContent = `${S.sc[slot]} – ${S.sc[1 - slot]}`; $('#hp-skor span').textContent = `Game ${S.gm[slot]}–${S.gm[1 - slot]}`; }
-    const act = Array.isArray(S.act) ? S.act[slot] : ''; $('#hp-aksi').disabled = !act; $('#hp-aksi').textContent = act || (S.po ? 'Mode Tiru Pose dimainkan lewat webcam' : 'Siap menerima bola');
+    const D = MINI[S.gk] || MINI.tenis, mini = D !== MINI.tenis; $('#hp-mode').textContent = !motion ? 'Usap layar untuk ' + (D.usap || 'memukul') : D.hpMode || (D.hp ? 'Ayunkan HP seperti raket' : ''); $('#hp-len').hidden = mini; $('#hp-foe').hidden = mini && !D.lawan; $('#hp-skor').hidden = lobby || mini; if (!lobby && !mini && Array.isArray(S.sc)) { $('#hp-skor b').textContent = `${S.sc[slot]} – ${S.sc[1 - slot]}`; $('#hp-skor span').textContent = `Game ${S.gm[slot]}–${S.gm[1 - slot]}`; }
+    const act = Array.isArray(S.act) ? S.act[slot] : ''; $('#hp-aksi').disabled = !act; $('#hp-aksi').textContent = act || (mini ? (D.hp ? D.hpAksi || 'Lihat layar' : D.nama + ' dimainkan lewat webcam') : 'Siap menerima bola');
     if (Array.isArray(S.bz) && S.bz[0] !== lastBz) { if (lastBz !== null && S.bz[1] === slot) { const k = S.bz[2]; if (k === 'hit') { buzz(40); Sound.hit(S.bz[3] || .5); } else if (k === 'win') { buzz([60, 50, 60, 50, 160]); Sound.cheer(true); } else if (k === 'lose') buzz(260); } lastBz = S.bz[0]; }
     if (Array.isArray(S.msg) && S.msg[0] !== lastMsg) { if (lastMsg !== null && S.msg[1] === slot) { const e = $('#hp-pesan'); e.textContent = S.msg[2]; e.classList.toggle('bagus', !!S.msg[3]); e.classList.remove('muncul'); void e.offsetWidth; e.classList.add('muncul'); } lastMsg = S.msg[0]; }
   }

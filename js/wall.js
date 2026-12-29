@@ -1,20 +1,18 @@
 // Gambar mode Tiru Pose: tembok berlubang, karakter yang meniru pemain, dan kameranya. Aturannya ada di pose.js.
-const WALL_FROM = -16, WALL_AT = 6.5, WALL_H = 3.5, WALL_COL = ['#c9281d', '#1f62ad', '#d07a08', '#5a2f9c', '#0d7a55', '#c22a6b'], LANE = 2.05;
-class PoseStage {
-  constructor(world) { this.W = world; this.on = false; this.walls = new Map(); this.pool = { bar: [], edge: [] }; }
-  laneX(i, n) { return n > 1 ? (i ? LANE : -LANE) : 0; }
-
-  // Singkirkan perlengkapan tenis dan cat lapangan jadi lintasan; atau kembalikan
-  show(on, n = 1) {
-    const W = this.W; W.netG.forEach((o) => { o.visible = !on; }); if (on) [W.ball, W.blob, W.mark, ...W.rings, ...W.trail].forEach((o) => { o.visible = false; }); if (this.on !== on || this.n !== n) { this.on = on; this.n = n; W.track = on ? n : 0; W.paintCourt(STAGES[W.sid]); }
-    this.clear();
+const WALL_FROM = -16, WALL_AT = 6.5, WALL_H = 3.5, WALL_COL = ['#c9281d', '#1f62ad', '#d07a08', '#5a2f9c', '#0d7a55', '#c22a6b'];
+class PoseStage extends Panggung {
+  constructor(world) { super(world); this.walls = new Map(); this.pool = { bar: [], edge: [] }; }
+  // Lintasan tembok dengan panah ke arah pemain
+  paint(p, x, k, ky, X, Y) {
+    const n = this.n; this.strip(p, x, k, ky, X, Y, n > 1 ? 5.1 : 3.3, 'TIRU POSE');
+    for (let i = 0; i < n; i++) { const a = this.laneX(i, n); x.fillStyle = '#fff'; for (let z = -14.5, j = 0; z < 4; z += 2.1, j++) { x.globalAlpha = .16 + j * .05; x.beginPath(); for (const [q, d] of [[-1, 0], [0, .8], [1, 0], [1, .55], [0, 1.35], [-1, .55]]) x.lineTo(X(a + q), Y(z + d)); x.fill(); } x.globalAlpha = 1; x.lineWidth = .13 * k; x.strokeStyle = '#ffd23f'; x.beginPath(); x.ellipse(X(a), Y(WALL_AT), 1.05 * k, .8 * ky, 0, 0, 7); x.stroke(); }
   }
   clear() { for (const w of this.walls.values()) this.drop(w); this.walls.clear(); }
   drop(w) { this.W.S.remove(w.g); w.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const [k, o] of w.own) this.pool[k].push(o); }
   // Bahan tembok lama dipakai lagi, supaya kartu grafis tidak menyusun ulang bahan setiap tembok baru muncul
   take(k, make) { const i = this.W.look.i; if (this.pool.i !== i) { for (const q of ['bar', 'edge']) { this.pool[q].forEach((o) => { (o.mat || o).dispose(); if (o.tex) o.tex.dispose(); }); this.pool[q] = []; } this.pool.i = i; } const o = this.pool[k].pop() || make(), m = o.mat || o; if (this.W.look.real) this.W.look.prep(m); return o; }
 
-  build(d, n) {
+  wall(d, n) {
     const W = this.W, S = FIG.size, wide = n > 1 ? 4.75 : 2.9, g = new THREE.Group(), col = WALL_COL[(d.id - 1) % WALL_COL.length], own = [], dep = .34;
     const sh = new THREE.Shape([[-wide, -.6], [wide, -.6], [wide, WALL_H], [-wide, WALL_H]].map((p) => new THREE.Vector2(...p))), loop = poseHole(d.pose, .1).map((p) => [p[0] * S, p[1] * S]), edge = [];
     W.kid = 'tembok'; const face = W.as('papan', () => W.m(col)), side = W.as('papan', () => W.m('#f3e3c0')), steel = W.as('logam', () => W.m('#3a4650')), tyre = W.as('karet', () => W.m('#22272c')); W.kid = '';
@@ -45,29 +43,21 @@ class PoseStage {
 
   // Karakter pemain i menirukan rig: lengan, miring badan, dan kaki
   mime(P, p, i, n, dt, game) {
-    const W = this.W, B = P.body, rig = this.snug(p, i, game), t = game.t, k = 1 - Math.exp(-dt * 30), F = FIG;
-    if (!P.mime) { P.mime = { lean: 0, l: [.07, .07], yaw: 0 }; P.head.scale.setScalar(F.head); P.arms.forEach((a) => a.a.scale.setScalar(F.arm)); P.legs.forEach((l) => l.scale.set(1.18, F.leg, 1.18)); P.racket.visible = false; P.g.rotation.y = 0; }
-    const M = P.mime, L = (rig && rig.legs) || [.07, .07]; M.lean += ((rig ? rig.lean : 0) - M.lean) * k; M.yaw += ((rig ? rig.yaw * .4 : 0) - M.yaw) * k; M.l = M.l.map((v, j) => v + (clamp(L[j], -.25, .95) - v) * k);
-    const drop = F.hip * (1 - Math.cos(Math.max(0, Math.min(...M.l)))), h = t - p.hitT, w = t - p.passT, hop = w < .45 ? Math.sin(w / .45 * Math.PI) * .16 : 0;
-    B.position.y = F.body - drop + Math.sin(t * 4 + i) * .006; B.rotation.set(0, M.yaw, 0); B.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -M.lean));
-    P.legs.forEach((l, j) => { l.position.y = F.hip - drop; l.rotation.set(0, 0, (j ? 1 : -1) * M.l[j]); });
+    const t = game.t, h = t - p.hitT, w = t - p.passT, g = P.g; let r = this.snug(p, i, game); this.suit(P);
     // kena tembok: terpental ke belakang sambil berjungkir, lalu berdiri lagi
-    const g = P.g; g.position.set(this.laneX(i, n), hop, WALL_AT); g.rotation.set(0, 0, 0); let r = rig;
-    if (h < 1) { const a = Math.min(1, h / .5), b = clamp((h - .5) / .45, 0, 1), y = Math.sin(Math.min(1, h / .82) * Math.PI); g.position.z += (1 - (1 - a) ** 2) * (1 - b * b * (3 - 2 * b)) * 2.2; g.position.y = y * 1.5; const f = clamp(h / .82, 0, 1) * Math.PI * 2, c = 1.25; g.rotation.x = f; g.position.y += c * (1 - Math.cos(f)); g.position.z -= c * Math.sin(f); if (h < .75) r = null; }
-    for (const [j, a] of P.arms.entries()) { const e = j ? 1 : -1, up = h < .75; a.su.lerp(new THREE.Vector3(e * (up ? .8 : .22), up ? .7 + Math.sin(t * 40 + j * 2) * .5 : -1, -.05).normalize(), k).normalize(); a.sf.copy(a.su); }
-    W.bend(P, r, B.quaternion.clone().invert(), dt); P.head.rotation.set(h < 1 ? .3 : 0, Math.sin(t * .9 + i * 2) * .06, M.lean * .35); if (P.tail) P.tail.rotation.y = Math.sin(t * 4 + i) * .22;
+    g.position.set(this.laneX(i, n), w < .45 ? Math.sin(w / .45 * Math.PI) * .16 : 0, WALL_AT); g.rotation.set(0, 0, 0);
+    if (h < 1) { const a = Math.min(1, h / .5), b = clamp((h - .5) / .45, 0, 1), f = clamp(h / .82, 0, 1) * Math.PI * 2, c = 1.25; g.position.z += (1 - (1 - a) ** 2) * (1 - b * b * (3 - 2 * b)) * 2.2 - c * Math.sin(f); g.position.y = Math.sin(Math.min(1, h / .82) * Math.PI) * 1.5 + c * (1 - Math.cos(f)); g.rotation.x = f; if (h < .75) r = null; }
+    const up = h < .75; this.limbs(P, i, r, dt, t, { nod: h < 1 ? .3 : 0, rest: up ? [-1, 1].map((e, j) => [e * .8, .7 + Math.sin(t * 40 + j * 2) * .5, -.05]) : undefined });
   }
 
   draw(game, dt, o) {
-    const W = this.W, n = game.n, T = performance.now() / 1000; W.t = game.t; if (!this.on || this.n !== n) this.show(true, n);
+    const W = this.W, n = game.n, T = performance.now() / 1000; W.t = game.t;
     game.players.forEach((p, i) => W.players[i] && this.mime(W.players[i], p, i, n, dt, game)); W.players.forEach((P, i) => { P.g.visible = i < n; });
     const live = new Set(); for (const d of game.walls) {
-      live.add(d); let w = this.walls.get(d); if (!w) this.walls.set(d, w = this.build(d, n)); const z = lerp(WALL_FROM, WALL_AT, d.u), up = clamp(d.age / .55, 0, 1), dn = clamp((z - WALL_AT - .5) / 2.4, 0, 1); w.g.position.set(0, -4.4 * (1 - up) ** 3 - 4.6 * dn ** 1.6, z);
+      live.add(d); let w = this.walls.get(d); if (!w) this.walls.set(d, w = this.wall(d, n)); const z = lerp(WALL_FROM, WALL_AT, d.u), up = clamp(d.age / .55, 0, 1), dn = clamp((z - WALL_AT - .5) / 2.4, 0, 1); w.g.position.set(0, -4.4 * (1 - up) ** 3 - 4.6 * dn ** 1.6, z);
       w.edge.forEach((e, i) => { const f = game.players[i].fit, c = d.judged ? (d.res[i] ? '#6dff5c' : '#ff3626') : f && f.err <= 1 ? '#6dff5c' : '#fff3d3'; if (w.hue[i] !== c) { w.hue[i] = c; W.look.tint(e.material, c); } });
     }
     for (const [d, w] of this.walls) if (!live.has(d)) { this.drop(w); this.walls.delete(d); }
-    W.air(T, dt, false); W.size(); const wd = innerWidth, hg = innerHeight, as = wd / hg, c = W.cams[0], need = (n > 1 ? 3.9 : 2.3) / 7.6, tight = Math.max(1, need / as / .64); c.aspect = as; c.fov = clamp(2 * Math.atan(need / as) * 57.3, 40, 65.2); // layar sempit: kamera mundur
-    const sh = W.shake * .1, sway = o.attract ? Math.sin(T * .2) * 1.3 + 1.4 : 0; c.position.set(sway, 5.1 * tight ** .7, WALL_AT + (o.attract ? 8.6 : 7.9) * tight); c.up.set(0, 1, 0); c.lookAt(Math.sin(T * 71) * sh, 1.5 + Math.cos(T * 83) * sh, WALL_AT - 5);
-    if (o.attract && as > 1.2) c.setViewOffset(wd, hg, -wd * .15, 0, wd, hg); else c.clearViewOffset(); c.updateProjectionMatrix(); W.R.setScissorTest(false); W.look.render(c, 0, 0, wd, hg, true);
+    const sway = o.attract ? Math.sin(T * .2) * 1.3 + 1.4 : 0; this.shoot(dt, { attract: o.attract, need: n > 1 ? 3.9 : 2.3, dist: 7.6, pos: [sway, 5.1, WALL_AT + (o.attract ? 8.6 : 7.9)], at: [0, 1.5, WALL_AT - 5] });
   }
 }

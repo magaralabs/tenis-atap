@@ -214,7 +214,7 @@ class World {
     for (let i = 0; i < n; i++) {
       const c = this.cams[i], s = sgn(i), me = sim.players[i], vw = n > 1 && !tall ? W / 2 : W, vh = n > 1 && tall ? H / 2 : H, as = vw / vh; c.aspect = as; c.fov = as < .7 ? 64 : as < 1.15 ? 56 : 42;
       if (o.attract) { const a = Math.sin(T * .09) * .16 - .4; c.position.set(Math.sin(a) * 21, 6.4, Math.cos(a) * 21); c.look.set(o.shift || 0, .6, -1); }
-      else { const px = me ? me.x : 0, k = Math.min(1, dt * 4), back = as < 1.15 ? 21.5 : 20.4; c.position.x += (px * .42 - c.position.x) * k; c.position.y += (5.3 - c.position.y) * k; c.position.z += (s * back - c.position.z) * k; const l = c.look; l.x += (px * .24 + b.x * .1 - l.x) * k; l.y += (1.1 - l.y) * k; l.z += (-s * 1.5 - l.z) * k; }
+      else { const px = me ? me.x : 0, k = Math.min(1, dt * 4), back = (as < 1.15 ? 21.5 : 20.4) + (me ? Math.max(0, me.z * s - 12.4) : 0); c.position.x += (px * .42 - c.position.x) * k; c.position.y += (5.3 - c.position.y) * k; c.position.z += (s * back - c.position.z) * k; const l = c.look; l.x += (px * .24 + b.x * .1 - l.x) * k; l.y += (1.1 - l.y) * k; l.z += (-s * 1.5 - l.z) * k; }
       const sh = this.shake * .12; c.up.set(0, 1, 0); c.lookAt(c.look.x + Math.sin(T * 71) * sh, c.look.y + Math.cos(T * 83) * sh, c.look.z);
       if (o.attract && as > 1.2) c.setViewOffset(vw, vh, -vw * .1, 0, vw, vh); else c.clearViewOffset(); c.updateProjectionMatrix();
       const x0 = n > 1 && !tall ? i * W / 2 : 0, y0 = n > 1 && tall ? (1 - i) * H / 2 : 0; R.setViewport(x0, y0, vw, vh); R.setScissor(x0, y0, vw, vh); R.render(this.S, c);

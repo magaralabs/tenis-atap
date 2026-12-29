@@ -17,9 +17,16 @@ Orang di kiri layar menjadi Pemain 1, di kanan Pemain 2. Angkat kedua tangan unt
 Servis: ayun sekali untuk melempar bola, ayun lagi untuk memukul.
 Video diproses di peramban dan tidak dikirim ke mana pun. Satu orang di webcam juga bisa melawan satu orang dengan HP.
 
+## Arah dan kecepatan bola
+
+- Tangan ke kiri, bola ke kiri. Tangan ke kanan, bola ke kanan. Mendorong ke depan, bola lurus.
+- Makin cepat tangan bergerak, makin kencang dan dalam bolanya.
+- Ayunan ke atas memberi topspin, atau lob kalau pelan. Ayunan ke bawah memotong bola.
+- Waktu ayunan menentukan kena atau tidaknya bola dan ketepatannya.
+
 ## Papan ketik
 
-Spasi untuk memukul, panah atas untuk lob, panah bawah untuk pukulan potong.
+Spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah atas untuk lob, panah bawah untuk pukulan potong.
 
 ## Isi kode
 

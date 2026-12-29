@@ -37,11 +37,12 @@ async function screenApp() {
   // --- kabar dari simulasi
   const big = (t, sub = '') => { const e = $('#besar'); e.querySelector('b').textContent = t; e.querySelector('span').textContent = sub; e.className = ''; void e.offsetWidth; e.className = 'muncul'; };
   function tell(side, text, good) { msg = [msg[0] + 1, side, text, good ? 1 : 0]; const e = $('#pesan' + side); e.textContent = text; e.className = ''; void e.offsetWidth; e.className = 'muncul' + (good ? ' bagus' : ''); }
+  const arrow = (dir, up) => { const x = Math.abs(dir) < .22 ? 0 : Math.sign(dir), flat = Math.abs(dir) > .75 && Math.abs(up) < .3; return x === 0 ? '↑' : x < 0 ? (flat ? '←' : '↖') : flat ? '→' : '↗'; };
   function event(k, d) {
     if (k === 'hit') { world.burst(d.x, d.y, d.z, d.kmh > 95 ? 9 : 4, d.kmh > 95 ? 5 : 3); if (attract) return; Sound.hit(clamp(d.kmh / 130, .2, 1)); if (d.kmh > 105) world.shake = 1; bz = [bz[0] + 1, d.side, 'hit', Math.round(clamp(d.kmh / 130, .2, 1) * 100) / 100]; if (d.serve || d.spin === 'smash') { const e = $('#kmh'); e.textContent = Math.round(d.kmh) + ' km/jam'; e.className = ''; void e.offsetWidth; e.className = 'muncul'; } push(); }
     if (attract) { if (k === 'over') demo(); return; }
     if (k === 'bounce') Sound.bounce(); if (k === 'net') Sound.net(); if (k === 'swing') Sound.whoosh(.5);
-    if (k === 'timing') { tell(d.side, d.text, d.good); push(); }
+    if (k === 'timing') { tell(d.side, d.kmh ? `${d.text} ${arrow(d.dir, d.up)} ${Math.round(d.kmh)} km/jam` : d.text, d.good); push(); }
     if (k === 'ready') { board(); big(sim.pts[0] + sim.pts[1] ? sim.callText() : 'Game ' + (sim.games[0] + sim.games[1] + 1), nameOf(d.side) + ' servis' + (isCam(d.side) ? ': ayun untuk melempar bola, ayun lagi untuk memukul' : '')); push(); }
     if (k === 'toss' || k === 'retoss') push();
     if (k === 'point') { const t = { ace: 'Ace!', net: 'Kena net!', out: 'Keluar!', win: 'Poin!' }[d.why]; big(d.match ? 'Pertandingan selesai' : d.game ? 'Game!' : t, (nameOf(d.w) === 'Kamu' ? 'Poin untuk kamu' : 'Poin untuk ' + nameOf(d.w)) + (d.rally > 5 ? ` · reli ${d.rally} pukulan` : '')); Sound.cheer(d.game || d.rally > 8); bz = [bz[0] + 1, d.w, d.game ? 'win' : 'pt', 0]; board(); push(); }
@@ -55,12 +56,12 @@ async function screenApp() {
 
   function onPeer(id, s) {
     let p = info.get(id); const nu = !p;
-    if (nu) { p = { char: 0, sw: s.sw && s.sw[0], pw: 0, cm: s.cm && s.cm[0], rtt: .12 }; info.set(id, p); }
+    if (nu) { p = { char: 0, sw: s.sw && s.sw[0], cm: s.cm && s.cm[0], rtt: .12 }; info.set(id, p); }
     if (!slots.includes(id)) { const i = slots.indexOf(null); if (i >= 0 && (phase !== 'play' || i === 0 || begin.duel)) { slots[i] = id; p.char = CHARS[s.c] ? s.c : i && charOf(0) === 0 ? 1 : 0; if (paused && begin.need()) resume(); changed(); } }
     const side = slots.indexOf(id); if (side < 0) return;
     if (CHARS[s.c] && s.c !== p.char && phase !== 'play') { p.char = s.c; changed(); }
     if (s.pg === pt && p.pg !== pt) { p.pg = pt; p.rtt = lerp(p.rtt, Math.min(.5, (performance.now() - ptAt) / 1000), .3); }
-    if (Array.isArray(s.sw) && s.sw.every(Number.isFinite) && (s.sw[0] !== p.sw || s.sw[1] !== p.pw)) { const first = p.sw !== s.sw[0]; p.sw = s.sw[0]; p.pw = s.sw[1]; if (phase === 'play' && !paused) sim.swing(side, { power: s.sw[1], loft: s.sw[2], seq: s.sw[0], lag: p.rtt / 2 }); else if (first && phase === 'lobby') wiggle(side); }
+    if (Array.isArray(s.sw) && s.sw.every(Number.isFinite) && s.sw.join() !== p.key && !(p.key === undefined && s.sw[0] === p.sw)) { const first = p.sw !== s.sw[0]; p.sw = s.sw[0]; p.key = s.sw.join(); if (phase === 'play' && !paused) sim.swing(side, { power: s.sw[1], loft: s.sw[2], dir: s.sw[3], seq: s.sw[0], lag: p.rtt / 2 }); else if (first && phase === 'lobby') wiggle(side); }
     if (Array.isArray(s.cm) && s.cm[0] !== p.cm) { p.cm = s.cm[0]; command(s.cm[1], side); }
     if (Array.isArray(s.o) && phase === 'lobby') { const e = $(`#p${side} .rk`); if (e) e.style.transform = `rotate(${+s.o[0] || 0}deg) rotateX(${clamp(+s.o[1] || 0, -80, 80)}deg)`; }
   }
@@ -103,7 +104,7 @@ async function screenApp() {
     if (camBusy) return; Sound.unlock(); if (camOn()) { cam.stop(); camJoin(); camIdle(); camView(); return; }
     camBusy = true; $('#cam-nyala').disabled = true; camSay('Meminta izin kamera…');
     if (!cam) cam = new CamInput({
-      onSwing(i, n, p, l) { const id = 'cam:' + i; if (!info.has(id)) return; info.get(id).rtt = cam.lag * 2; onPeer(id, { sw: [n, p, l] }); },
+      onSwing(i, n, p, l, f, d) { const id = 'cam:' + i; if (!info.has(id)) return; info.get(id).rtt = cam.lag * 2; onPeer(id, { sw: [n, p, l, d] }); },
       onAct(i) { if (phase === 'over' && performance.now() - begin.overAt < 2200) return; if (phase !== 'play' || paused) command('act', slots.indexOf('cam:' + i)); },
       onSeen: camSeen, onLoad: (p) => camSay('Memuat pelacak gerak… ' + p + '%'), onEnd() { cam.stop(); camJoin(); camIdle(); camView(); } });
     cam.sens(camToggle.sens || 1);
@@ -122,10 +123,10 @@ async function screenApp() {
   $('#penuh').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); };
   addEventListener('pointerdown', () => Sound.unlock());
   addEventListener('keydown', (e) => {
-    if (e.repeat || phase !== 'play') return; const k = e.code; if (!['Space', 'ArrowUp', 'ArrowDown', 'Escape'].includes(k)) return; e.preventDefault(); Sound.unlock();
-    if (k === 'Escape') return lobby(); if (!paused) sim.swing(0, { power: k === 'ArrowUp' ? .35 : .62, loft: k === 'ArrowUp' ? .8 : k === 'ArrowDown' ? -.7 : 0, seq: 'k' + ++keySeq, quick: true });
+    if (e.repeat || phase !== 'play') return; const k = e.code; if (!['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(k)) return; e.preventDefault(); Sound.unlock();
+    if (k === 'Escape') return lobby(); if (!paused) sim.swing(0, { power: k === 'ArrowUp' ? .35 : .62, loft: k === 'ArrowUp' ? .8 : k === 'ArrowDown' ? -.7 : 0, dir: k === 'ArrowLeft' ? -.55 : k === 'ArrowRight' ? .55 : 0, seq: 'k' + ++keySeq, quick: true });
   });
-  $('#lapangan').addEventListener('pointerdown', () => { if (phase === 'play' && !slots[0] && !paused) sim.swing(0, { power: .62, seq: 'k' + ++keySeq, quick: true }); });
+  $('#lapangan').addEventListener('pointerdown', (e) => { if (phase === 'play' && !slots[0] && !paused) sim.swing(0, { power: .62, dir: clamp((e.clientX / innerWidth - .5) * 2, -1, 1) * .7, seq: 'k' + ++keySeq, quick: true }); });
 
   lobby(); Sound.music(1);
   openNet({ code, role: 'ly', onPeer, onLeave, onLink(ok) { $('#sambung').textContent = ok ? 'Siap menerima raket' : 'Menyambungkan…'; $('#sambung').classList.toggle('ok', ok); } })

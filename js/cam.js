@@ -1,5 +1,6 @@
 // Webcam sebagai raket: melacak lengan satu atau dua orang (MediaPipe Pose, berjalan di perangkat ini).
 // Orang yang tampak di kiri layar (gambar dicerminkan) menjadi indeks 0, yang di kanan indeks 1.
+if (typeof sideAim === 'undefined' && typeof require === 'function') globalThis.sideAim = require('./phone.js').sideAim;
 const camLen = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Satu pemain. Semua jarak dalam satuan lebar bahu, supaya tidak tergantung jauhnya dari kamera.
@@ -15,24 +16,26 @@ class ArmSwing {
     let best = null;
     [15, 16].forEach((k, i) => {
       const w = p[k], h = this.h[i]; if (w.v < .25) { h.length = 0; return; }
-      h.push({ t, x: (w.x - mid.x) / this.unit, y: (w.y - mid.y) / this.unit }); while (h.length > 2 && t - h[0].t > .22) h.shift();
+      h.push({ t, x: (w.x - mid.x) / this.unit, y: (w.y - mid.y) / this.unit, z: w.z === undefined ? 0 : w.z }); while (h.length > 2 && t - h[0].t > .22) h.shift();
       const n = h.length; if (n < 2) return; const a = h[n - 1], b = h[n - 2], c = h[n - 3], d1 = Math.max(.008, a.t - b.t); let s = camLen(a, b) / d1, from = b;
       // Dua langkah searah: satu titik yang salah lacak tidak dihitung sebagai ayunan.
       if (c && a.t - c.t < .16) { const d2 = Math.max(.008, b.t - c.t), s2 = camLen(b, c) / d2, dot = (a.x - b.x) * (b.x - c.x) + (a.y - b.y) * (b.y - c.y); s = dot > 0 && s2 > Math.max(1.4, s * .12) && s > Math.max(1.4, s2 * .12) && s < 60 ? camLen(a, c) / (a.t - c.t) : 0; from = c; } else if (d1 < .055) s = 0;
-      if (!best || s > best.s) best = { s, dx: a.x - from.x, dy: a.y - from.y };
+      if (!best || s > best.s) best = { s: s && Math.hypot(s, .5 * (a.z - from.z) / (a.t - from.t)), i, dx: a.x - from.x, dy: a.y - from.y, dz: a.z - from.z, sx: a.x - b.x, sy: a.y - b.y, sz: a.z - b.z };
     });
     const s = (best ? best.s : 0) * this.sens; this.speed = s;
-    if (this.cur) { if (s > this.cur.s) Object.assign(this.cur, best, { s }); if (t - this.at > .07) { this.emit(this.n, this.power(this.cur.s), this.loft(this.cur), true); this.cur = null; } }
-    else if (this.armed && s > 6.5) { this.armed = false; this.at = t; this.n++; this.cur = { ...best, s }; this.emit(this.n, this.power(s), this.loft(best), false); }
+    if (this.cur) { const c = this.cur; c.s = Math.max(c.s, s); if (best && s && best.i === c.i) { c.dx += best.sx; c.dy += best.sy; c.dz += best.sz; } if (t - this.at > .075) { this.emit(this.n, this.power(c.s), this.loft(c), true, this.dir(c)); this.cur = null; } }
+    else if (this.armed && s > 6.5) { this.armed = false; this.at = t; this.n++; this.cur = { ...best, s }; this.emit(this.n, this.power(s), this.loft(best), false, this.dir(best)); }
     else if (!this.armed && t - this.at > .38 && s < 3.4) this.armed = true;
     const top = p[0].y - this.unit * .15; this.up = p[15].v > .4 && p[16].v > .4 && p[15].y < top && p[16].y < top ? (this.up || t) : 0;
   }
-  power(s) { return Math.round(Math.min(1, Math.max(.15, (s - 4) / 15)) * 100) / 100; }
-  loft(b) { const r = -b.dy / (Math.hypot(b.dx, b.dy) || 1); return Math.round(Math.sign(r) * Math.min(1, Math.max(0, (Math.abs(r) - .4) / .45)) * 100) / 100; }
+  // Tangan ke kiri = bola ke kiri; mendorong ke depan atau ke atas = lurus.
+  dir(b) { return sideAim(b.dx / (Math.hypot(b.dx, b.dy, b.dz) || 1)); }
+  power(s) { return Math.round(Math.min(1, Math.max(.08, (s - 5) / 17)) * 100) / 100; }
+  loft(b) { const r = -b.dy / (Math.hypot(b.dx, b.dy, b.dz) || 1); return Math.round(Math.sign(r) * Math.min(1, Math.max(0, (Math.abs(r) - .4) / .45)) * 100) / 100; }
 }
 
 class CamInput {
-  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f) => o.onSwing(i, n, p, l, f)), acted: false })); this.on = false; this.lag = .12; this.canvas = null; }
+  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d)), acted: false })); this.on = false; this.lag = .12; this.canvas = null; }
   get dir() { return new URL('vendor/mediapipe/', document.baseURI).href; }
   sens(v) { this.tracks.forEach((t) => { t.arm.sens = v; }); }
 
@@ -69,7 +72,7 @@ class CamInput {
         const t0 = performance.now(), t = t0 <= this.last ? this.last + 1 : t0; this.last = t; let r = null;
         try { r = this.pose.detectForVideo(v, t); } catch (e) { r = null; }
         const end = performance.now(), age = meta && meta.captureTime ? (end - meta.captureTime) / 1000 : .06 + (end - t0) / 1000; this.lag += (Math.min(.17, Math.max(.05, age + .035)) - this.lag) * .1;
-        if (r) this.read(r.landmarks, (meta && meta.mediaTime) || t0 / 1000, v.videoWidth / v.videoHeight);
+        if (r) this.read(r.landmarks, r.worldLandmarks, (meta && meta.mediaTime) || t0 / 1000, v.videoWidth / v.videoHeight);
         this.cost.push(end - t0); if (this.delegate === 'GPU' && this.cost.length === 24) { const m = this.cost.slice(8).sort((a, b) => a - b)[8]; if (m > 45) this.make('CPU').catch(() => {}); }
         this.paint();
       }
@@ -77,8 +80,9 @@ class CamInput {
     });
   }
 
-  read(list, t, asp) {
-    const ps = list.map((l) => l.map((q) => ({ x: (1 - q.x) * asp, y: q.y, v: q.visibility === undefined ? 1 : q.visibility }))).map((p) => ({ p, x: (p[11].x + p[12].x) / 2, w: camLen(p[11], p[12]) }));
+  // Kedalaman (z) diambil dari koordinat meter, dibagi lebar bahu rata-rata, relatif ke bahu.
+  read(list, world, t, asp) {
+    const ps = list.map((l, j) => l.map((q, n) => ({ x: (1 - q.x) * asp, y: q.y, z: world && world[j] ? (world[j][n].z - (world[j][11].z + world[j][12].z) / 2) / .36 : 0, v: q.visibility === undefined ? 1 : q.visibility }))).map((p) => ({ p, x: (p[11].x + p[12].x) / 2, w: camLen(p[11], p[12]) }));
     const T = this.tracks.slice(0, this.people), hit = [null, null]; for (const k of T) if (t - k.at > 1 || t < k.at) k.x = null;
     if (this.people === 1) { ps.sort((a, b) => (T[0].x === null ? b.w - a.w : Math.abs(a.x - T[0].x) - Math.abs(b.x - T[0].x))); hit[0] = ps[0] || null; }
     else { ps.sort((a, b) => a.x - b.x); const [A, B] = T;

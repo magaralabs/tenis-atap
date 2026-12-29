@@ -1,6 +1,8 @@
 // HP sebagai raket.
+// Bagian gerak yang mendatar (-1..1) -> arah bola. Di sekitar tengah dibuat tumpul supaya pukulan lurus mudah.
+const sideAim = (r) => Math.round(Math.sign(r) * Math.min(1, Math.max(0, (Math.abs(r) - .12) / .83)) ** 1.25 * 100) / 100;
 class SwingDetector {
-  constructor(emit) { this.emit = emit; this.n = Math.floor(Math.random() * 1e6); this.sens = 1; this.buf = []; this.armed = true; this.at = -9; this.lp = null; this.cur = null; }
+  constructor(emit) { this.emit = emit; this.n = Math.floor(Math.random() * 1e6); this.sens = 1; this.buf = []; this.armed = true; this.at = -9; this.lp = null; this.cur = null; this.flip = 1; }
   // t detik; acc & grav m/s2 (grav = termasuk gravitasi), rot derajat/detik
   push(t, acc, grav, rot) {
     const has = (v) => v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
@@ -13,11 +15,14 @@ class SwingDetector {
     const a = Math.hypot(acc.x, acc.y, acc.z), hasRot = rot && Number.isFinite(rot.alpha), w = hasRot ? Math.hypot(rot.alpha, rot.beta, rot.gamma) : 0;
     const s = (hasRot ? .5 * a / 20 + .5 * w / 700 : a / 22) * this.sens, L = up ? Math.hypot(up.x, up.y, up.z) || 1 : 1;
     const v = up ? (acc.x * up.x + acc.y * up.y + acc.z * up.z) / L : 0;
+    // Sapuan mendatar = putaran terhadap sumbu tegak. Berlawanan jarum jam dari atas = tangan ke kiri.
+    const yaw = hasRot && up ? (rot.alpha * up.x + rot.beta * up.y + rot.gamma * up.z) / L * this.flip : 0;
     this.buf.push({ t, v }); while (this.buf.length && t - this.buf[0].t > .28) this.buf.shift();
-    if (this.cur) { this.cur.peak = Math.max(this.cur.peak, s); if (t - this.at > .07) { this.emit(this.n, this.power(this.cur.peak), this.loft(), true); this.cur = null; } }
-    else if (this.armed && s > .58) { this.armed = false; this.at = t; this.n++; this.cur = { peak: s }; this.emit(this.n, this.power(s), this.loft(), false); }
+    if (this.cur) { this.cur.peak = Math.max(this.cur.peak, s); this.cur.yaw += yaw; this.cur.w += w; if (t - this.at > .08) { this.emit(this.n, this.power(this.cur.peak), this.loft(), true, this.dir(hasRot)); this.cur = null; } }
+    else if (this.armed && s > .58) { this.armed = false; this.at = t; this.n++; this.cur = { peak: s, yaw, w }; this.emit(this.n, this.power(s), this.loft(), false, this.dir(hasRot)); }
     else if (!this.armed && t - this.at > .36 && s < .36) this.armed = true;
   }
+  dir(has) { return has ? sideAim(-this.cur.yaw / (this.cur.w || 1)) : undefined; }
   power(s) { return Math.round(Math.min(1, Math.max(.12, (s - .45) / 1.4)) * 100) / 100; }
   loft() { let u = 0; for (let i = 1; i < this.buf.length; i++) u += this.buf[i].v * Math.min(.05, this.buf[i].t - this.buf[i - 1].t); return Math.round(Math.min(1, Math.max(-1, u / 2.2)) * 100) / 100; }
 }
@@ -45,12 +50,13 @@ function phoneApp(startCode) {
   }
 
   // --- sensor
-  const det = new SwingDetector((n, p, l, final) => { send(n, p, l); if (!final) { flash(p); Sound.whoosh(p); } });
-  const send = (n, p, l) => { if (net) net.set({ sw: [n, p, l] }); };
+  const det = new SwingDetector((n, p, l, final, d) => { send(n, p, l, d); if (!final) { flash(p); Sound.whoosh(p); } });
+  const send = (n, p, l, d) => { if (net) net.set({ sw: d === undefined ? [n, p, l] : [n, p, l, d] }); };
   const flash = (p) => { const r = $('#raket'); r.style.setProperty('--p', p); r.classList.remove('ayun'); void r.offsetWidth; r.classList.add('ayun'); };
   let oT = 0;
   // iPhone/iPad melaporkan arah gravitasi terbalik dari Android
   const flip = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? -1 : 1;
+  det.flip = flip;
   function onMotion(e) {
     const t = e.timeStamp ? e.timeStamp / 1000 : performance.now() / 1000; motion = true;
     det.push(t, e.acceleration, e.accelerationIncludingGravity, e.rotationRate);
@@ -78,7 +84,7 @@ function phoneApp(startCode) {
   // --- usapan: selalu bisa, juga saat sensor aktif
   let g = null; const pad = $('#raket');
   pad.addEventListener('pointerdown', (e) => { Sound.unlock(); g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; pad.setPointerCapture(e.pointerId); });
-  pad.addEventListener('pointermove', (e) => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, d = Math.hypot(dx, dy), dt = Math.max(8, e.timeStamp - g.t); if (d > 46) { const p = Math.min(1, Math.max(.2, d / dt / 2.4)), l = -dy / d * .9; g = null; det.n++; send(det.n, Math.round(p * 100) / 100, Math.round(l * 100) / 100); flash(p); Sound.whoosh(p); } else if (dt > 260) g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
+  pad.addEventListener('pointermove', (e) => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, d = Math.hypot(dx, dy), dt = Math.max(8, e.timeStamp - g.t); if (d > 46) { const p = Math.min(1, Math.max(.2, d / dt / 2.4)), l = -dy / d * .9; g = null; det.n++; send(det.n, Math.round(p * 100) / 100, Math.round(l * 100) / 100, sideAim(dx / d)); flash(p); Sound.whoosh(p); } else if (dt > 260) g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
   for (const k of ['pointerup', 'pointercancel']) pad.addEventListener(k, () => { g = null; });
 
   // --- tampilan
@@ -104,4 +110,4 @@ function phoneApp(startCode) {
   }
   addEventListener('contextmenu', (e) => e.preventDefault());
 }
-if (typeof module !== 'undefined') module.exports = { SwingDetector };
+if (typeof module !== 'undefined') module.exports = { SwingDetector, sideAim };

@@ -14,8 +14,8 @@ const FACES = {
 };
 const face = (i) => { const c = CHARS[i] || CHARS[0]; return `<svg viewBox="-2 -4 104 104" aria-hidden="true">${FACES[c.id](c)}</svg>`; };
 const FOES = [
-  { char: 3, name: 'Cici', level: 'Santai', stage: 'pagi', speed: 1.45, react: .42, T: 1.66, spread: .45, err: .13, serve: .15 },
-  { char: 1, name: 'Embek', level: 'Lumayan', stage: 'senja', speed: 1.85, react: .32, T: 1.4, spread: .75, err: .07, serve: .5 },
-  { char: 2, name: 'Jago', level: 'Galak', stage: 'malam', speed: 2.5, react: .22, T: 1.14, spread: 1, err: .04, serve: .9 },
+  { char: 3, name: 'Cici', level: 'Santai', stage: 'pagi', speed: 1.6, react: .4, T: 1.66, spread: .45, err: .13, serve: .15 },
+  { char: 1, name: 'Embek', level: 'Lumayan', stage: 'senja', speed: 2.7, react: .27, T: 1.4, spread: .75, err: .07, serve: .5 },
+  { char: 2, name: 'Jago', level: 'Galak', stage: 'malam', speed: 4, react: .16, T: 1.14, spread: 1, err: .04, serve: .9 },
 ];
 const LENGTHS = [1, 3, 5];

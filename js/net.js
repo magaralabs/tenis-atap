@@ -4,7 +4,8 @@
 // Tiap sisi menyimpan satu objek state utuh; yang dikirim selalu state absolut.
 //
 // const net = await openNet({code, role, onPeer(id,state), onLeave(id), onLink(bool)})
-// net.set(patch) · net.id() · net.kind
+// net.set(patch) · net.id() · net.kind · net.kirim(buf)
+// awal: isi state pertama. cepat: buka juga jalur cepat tanpa urutan untuk titik badan dari kamera HP (onFrame(id, buf) di layar)
 const NET = {
   PEERJS: 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   PREFIX: 'tenis-atap-',
@@ -61,13 +62,15 @@ async function announceScreen(code) {
 
 async function peerNet(o) {
   await loadScript(NET.PEERJS);
-  const mine = { r: o.role, k: o.code };
-  const conns = new Map(), states = new Map(), seen = new Map();
+  const mine = { r: o.role, k: o.code, ...o.awal };
+  const conns = new Map(), states = new Map(), seen = new Map(), fast = new Map();
   let peer, myId, dead = false;
   const send = (c, m) => { if (c.open) c.send(m); };
-  const drop = (id) => { if (conns.delete(id)) { states.delete(id); seen.delete(id); o.onLeave(id); if (o.role === 'hp') { o.onLink(false); setTimeout(dial, 1200); } } };
+  const drop = (id) => { if (conns.delete(id)) { states.delete(id); seen.delete(id); fast.delete(id); o.onLeave(id); if (o.role === 'hp') { o.onLink(false); setTimeout(dial, 1200); } } };
+  // Kedua sisi membuka saluran bernomor sama di sambungan yang sudah jadi. Paket yang hilang tidak dikirim ulang: gambar berikutnya lebih berguna
+  const kilat = (c) => { if (!o.cepat || !c.peerConnection) return; try { const q = c.peerConnection.createDataChannel('kam', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); q.binaryType = 'arraybuffer'; if (o.onFrame) q.onmessage = (e) => o.onFrame(c.peer, e.data); fast.set(c.peer, q); } catch (e) { /* tanpa jalur cepat */ } };
   const wire = (c) => {
-    c.on('open', () => { conns.set(c.peer, c); seen.set(c.peer, Date.now()); send(c, mine); o.onLink(true); });
+    c.on('open', () => { conns.set(c.peer, c); seen.set(c.peer, Date.now()); kilat(c); send(c, mine); o.onLink(true); });
     c.on('data', (d) => {
       if (!d || typeof d !== 'object') return;
       seen.set(c.peer, Date.now());
@@ -103,5 +106,6 @@ async function peerNet(o) {
     kind: 'webrtc',
     id: () => myId,
     set: (patch) => { Object.assign(mine, patch); for (const c of conns.values()) send(c, patch); },
+    kirim: (buf) => { for (const q of fast.values()) if (q.readyState === 'open' && q.bufferedAmount < 3000) q.send(buf); },
   };
 }

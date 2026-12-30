@@ -45,7 +45,7 @@ class ArmSwing {
 }
 
 class CamInput {
-  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d), () => o.onToss && o.onToss(i)), body: new BodyRig(), move: new BodyMove((k, d) => o.onMove && o.onMove(i, k, d)), pukul: new BacaPukul((d) => o.onMove && o.onMove(i, 'pukul', d)), rig: null, rigAt: 0, acted: false })); this.on = false; this.lag = .12; this.canvas = null; this.tinju = false; }
+  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d), () => o.onToss && o.onToss(i)), body: new BodyRig(), move: new BodyMove((k, d) => o.onMove && o.onMove(i, k, d)), pukul: new BacaPukul((d) => o.onMove && o.onMove(i, 'pukul', d)), rig: null, rigAt: 0, acted: false })); this.on = false; this.lag = .12; this.salah = 0; this.cost = []; this.canvas = null; this.tinju = false; }
   get dir() { return new URL('vendor/mediapipe/', document.baseURI).href; }
   hand(i, main) { const a = this.tracks[i].arm; a.main = main; a.h = [[], []]; a.oh = []; a.tossOk = false; }
   // Sendi pemain i yang terbaru, atau null jika sudah basi
@@ -54,14 +54,19 @@ class CamInput {
   pegang(on) { if (!on) { if (this.benda && this.benda.on) this.benda.stop(); return; } if (!this.benda) this.benda = new Pengamat(this.tracks); if (!this.benda.on) this.benda.start().then(() => { this.benda.gagal = false; }).catch(() => { this.benda.gagal = true; }); }
   sens(v) { this.tracks.forEach((t) => { t.arm.sens = v; }); }
 
-  async start(people) {
+  // muka: 'user' kamera depan, 'environment' kamera belakang (di HP)
+  async start(people, muka = 'user') {
     this.people = people;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('tidak-ada');
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60, min: 15 }, facingMode: 'user' } });
-    const v = this.video = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = this.stream; await v.play();
-    this.stream.getVideoTracks()[0].addEventListener('ended', () => this.on && this.o.onEnd());
-    try { await this.load(); } catch (e) { this.stop(); throw e; }
-    this.on = true; this.tick();
+    if (!this.video) { const v = this.video = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.append(v); } // Safari di iPhone hanya memutar video yang ada di halaman
+    await this.ganti(muka); try { await this.load(); } catch (e) { this.stop(); throw e; }
+    this.on = true; this.tick(this.sesi = (this.sesi || 0) + 1);
+  }
+  // Membuka kamera, atau berpindah kamera saat sedang dipakai
+  async ganti(muka) {
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop()); this.tracks.forEach((t) => { t.x = null; t.arm.reset(); });
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60, min: 15 }, facingMode: muka } });
+    const v = this.video, s = this.stream; v.srcObject = s; await v.play(); s.getVideoTracks()[0].addEventListener('ended', () => this.on && this.stream === s && this.o.onEnd());
   }
   // Unduh lebih dulu agar kemajuan terlihat; pustaka lalu memakainya dari cache.
   async load() {
@@ -79,19 +84,19 @@ class CamInput {
   async setPeople(n) { this.people = n; this.tracks.forEach((t) => { t.x = null; t.arm.reset(); }); if (this.pose) await this.pose.setOptions({ numPoses: n }); }
   stop() { this.on = false; if (this.stream) this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; if (this.video) this.video.srcObject = null; this.tracks.forEach((t) => { t.x = null; t.arm.reset(); }); }
 
-  tick() {
-    if (!this.on) return; const v = this.video, next = (f) => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(f) : requestAnimationFrame(() => f(performance.now(), {})));
+  tick(sesi) {
+    if (!this.on || sesi !== this.sesi) return; const v = this.video, next = (f) => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(f) : requestAnimationFrame(() => f(performance.now(), {})));
     next((now, meta) => {
-      if (!this.on) return;
+      if (!this.on || sesi !== this.sesi) return;
       if (this.pose && v.videoWidth) {
         const t0 = performance.now(), t = t0 <= this.last ? this.last + 1 : t0; this.last = t; let r = null;
-        try { r = this.pose.detectForVideo(v, t); } catch (e) { r = null; }
+        try { r = this.pose.detectForVideo(v, t); this.salah = 0; } catch (e) { r = null; if (++this.salah === 8 && this.delegate === 'GPU') this.make('CPU').catch(() => {}); }
         const end = performance.now(), age = meta && meta.captureTime ? (end - meta.captureTime) / 1000 : .06 + (end - t0) / 1000; this.lag += (Math.min(.17, Math.max(.05, age + .035)) - this.lag) * .1;
-        const ts = (meta && meta.mediaTime) || t0 / 1000; if (r) { this.read(r.landmarks, r.worldLandmarks, ts, v.videoWidth / v.videoHeight); if (this.benda && this.benda.on) this.benda.frame(v, ts, this.people); }
+        const ts = (meta && meta.mediaTime) || t0 / 1000; if (r) { this.read(r.landmarks, r.worldLandmarks, ts, v.videoWidth / v.videoHeight); if (this.benda && this.benda.on) this.benda.frame(v, ts, this.people); if (this.o.onRaw) this.o.onRaw(r, ts, v.videoWidth / v.videoHeight, age); }
         this.cost.push(end - t0); if (this.delegate === 'GPU' && this.cost.length === 24) { const m = this.cost.slice(8).sort((a, b) => a - b)[8]; if (m > 45) this.make('CPU').catch(() => {}); }
         this.paint();
       }
-      this.tick();
+      this.tick(sesi);
     });
   }
 
@@ -112,10 +117,12 @@ class CamInput {
   }
 
   paint() {
-    const c = this.canvas; if (!c) return; const v = this.video, x = c.getContext('2d'), W = c.width, H = Math.round(W * v.videoHeight / v.videoWidth); if (c.height !== H) c.height = H;
-    x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, W, H); x.restore(); if (this.people === 2) { x.fillStyle = '#ffffffb0'; x.fillRect(W / 2 - 1, 0, 2, H); }
+    // Gambar tegak (HP berdiri) diberi tepi supaya kotaknya tetap mendatar. Dari kamera HP tidak ada gambar, hanya kerangka badan
+    const c = this.canvas; if (!c) return; const v = this.jauh ? null : this.video, asp = v ? v.videoWidth / v.videoHeight : this.asp, x = c.getContext('2d'), H = Math.round(c.width / Math.max(asp, 4 / 3)), W = Math.min(c.width, H * asp), ox = (c.width - W) / 2; if (c.height !== H) c.height = H;
+    x.setTransform(1, 0, 0, 1, 0, 0); if (ox || !v) { x.fillStyle = '#0a3b43'; x.fillRect(0, 0, c.width, H); } x.translate(ox, 0); if (v) { x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, W, H); x.restore(); } else { x.fillStyle = '#14626a'; x.fillRect(0, 0, W, H); } if (this.people === 2) { x.fillStyle = '#ffffffb0'; x.fillRect(W / 2 - 1, 0, 2, H); }
     this.tracks.slice(0, this.people).forEach((k, i) => {
       if (!k.p) return; const P = (n) => [k.p[n].x / k.asp * W, k.p[n].y * H], col = ['#2fd6cb', '#ff6a5c'][i]; x.lineCap = x.lineJoin = 'round';
+      if (!v) { const r = Math.max(8, Math.hypot(P(7)[0] - P(8)[0], P(7)[1] - P(8)[1]) * .8), at = P(0); x.lineWidth = 5; x.strokeStyle = '#fff3d3'; x.beginPath(); x.arc(at[0], at[1], r, 0, 7); for (const L of [[11, 23, 25, 27], [12, 24, 26, 28], [23, 24]]) { let up = false; for (const n of L) { if (k.p[n].v < .4) { up = false; continue; } if (up) x.lineTo(...P(n)); else x.moveTo(...P(n)); up = true; } } x.stroke(); }
       for (const [w, s] of [[9, '#0a3b43'], [5, col]]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); [[15, 13, 11, 12, 14, 16]].forEach((a) => a.forEach((n, j) => (j ? x.lineTo(...P(n)) : x.moveTo(...P(n))))); x.stroke(); }
       for (const n of [15, 16]) { const [a, b] = P(n); x.beginPath(); x.arc(a, b, k.arm.speed > 6.5 ? 14 : 8, 0, 7); x.fillStyle = k.arm.speed > 6.5 ? '#ffd23f' : col; x.fill(); }
       if (this.benda && this.benda.on) this.benda.g[i].forEach((g) => { const h = g.h[g.h.length - 1]; if (!h || g.a === null) return; const X = h.g[0] / k.asp * W, Y = h.g[1] * H, l = h.u * H * .95, z = W / 320; x.setLineDash(g.ada ? [] : [5 * z, 7 * z]); for (const [w, s] of [[9 * z, '#0a3b43'], [5 * z, g.ada ? '#ffd23f' : '#ffffffb0']]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(g.a) * l, Y - Math.sin(g.a) * l); x.stroke(); } x.setLineDash([]); });

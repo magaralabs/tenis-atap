@@ -1,6 +1,6 @@
 # Tenis Atap
 
-Kumpulan game gerak 3D di atap rumah kampung, untuk satu atau dua orang. Layar komputer atau TV menampilkan permainannya, HP atau webcam membaca gerakmu.
+Kumpulan game gerak 3D di atap rumah kampung, untuk satu atau dua orang. Layar komputer atau TV menampilkan permainannya, lalu HP, webcam, atau kamera HP membaca gerakmu.
 
 | Game | Kontrol | Cara main singkat |
 | --- | --- | --- |
@@ -16,6 +16,25 @@ Kumpulan game gerak 3D di atap rumah kampung, untuk satu atau dua orang. Layar k
 | Tinju Atap | Webcam | Tinju dari mata pemain, dengan tangan kosong |
 
 Pilih permainan di halaman pertama. Alamat dengan `#karung`, `#kiper`, dan seterusnya langsung membuka permainan itu.
+
+## Main di TV
+
+Tulisan dan tombol ikut membesar di layar lebar, dan tombol di bawah menghilang sendiri saat main.
+
+**TV membuka gamenya, HP jadi kameranya (disarankan).** Gambarnya memenuhi TV dan jedanya lebih pendek daripada mencerminkan layar.
+
+1. Buka https://magaralabs.github.io/tenis-atap/ di peramban TV, atau di laptop yang tersambung ke TV lewat kabel HDMI.
+2. Pilih game. Kalau perangkat itu tidak punya kamera, kode QR langsung muncul; kalau punya, tekan **Pakai kamera HP**.
+3. Pindai kode QR itu dengan HP, atau buka alamat yang sama di HP, ketik kodenya, lalu tekan **Jadi kamera**.
+4. Tekan **Nyalakan kamera**, sandarkan HP di dekat TV menghadap kamu, mundur 2–3 meter, dan angkat kedua tangan untuk mulai.
+
+HP itu sekaligus jadi remote: ganti game, jumlah pemain, lawan, dan tombol mulai. Videonya tidak dikirim, hanya titik-titik badan yang terbaca. Pakai Wi-Fi yang sama dengan TV. Semua yang disebut "webcam" di bawah ini juga berlaku untuk kamera HP.
+
+**HP yang menampilkan gamenya, lalu dicerminkan ke TV.** Buka alamatnya di HP, tekan **Main layar penuh**, lalu cerminkan layar HP (Smart View, Cast, atau AirPlay). Kamera depan dan belakang bisa dipilih.
+
+- Layar HP lebih panjang daripada TV, jadi biasanya ada pita hitam di atas dan bawah. Di Samsung: Smart View, menu titik tiga, Settings, Phone aspect ratio, pilih **Full screen on connected device**.
+- Safari di iPhone tidak bisa membuat halaman jadi layar penuh. Pakai Bagikan, lalu **Tambah ke Layar Utama**, dan buka dari ikonnya.
+- Pencerminan menambah jeda, jadi game yang mengandalkan ketepatan waktu terasa terlambat.
 
 ## Main dengan HP
 
@@ -149,6 +168,7 @@ Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah 
 | `js/app.js` | Lobi, papan skor, penghubung HP dan permainan |
 | `js/phone.js` | HP sebagai raket, pendeteksi ayunan |
 | `js/cam.js` | Webcam sebagai raket, pelacak lengan satu atau dua orang |
+| `js/jauh.js` | HP sebagai kamera: mengirim titik badan ke layar, dan halaman remote-nya |
 | `js/net.js` | Sambungan HP ke layar (WebRTC lewat PeerJS) |
 | `js/sim.js` | Fisika bola, waktu ayunan, lawan komputer, skor |
 | `js/gerak.js` | Pembaca gerak badan: lompat, jongkok, geser, tendang |

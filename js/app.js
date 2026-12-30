@@ -2,15 +2,30 @@
 const SHARE_URL = ''; // hanya diisi untuk salinan di claude.ai; di hosting biasa kode QR memakai alamat halaman ini
 const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', THREE_LIB = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
 
+// TV: perambannya lemah menggambar 3D dan jarang punya kamera. SENTUH: HP atau tablet yang dipakai sebagai layar permainan
+const TV = /Tizen|SMART-?TV|Web0S|webOS|NetCast|VIDAA|Android TV|GoogleTV|Google TV|BRAVIA|AFT[A-Z]|CrKey|HbbTV/i.test(navigator.userAgent), SENTUH = !TV && navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches;
+// Layar tidak padam selama halaman terbuka. Kuncinya dilepas peramban saat halaman tersembunyi, jadi diminta lagi
+let kunciLayar = false;
+function jagaLayar() { if (!navigator.wakeLock) return; const w = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; w(); if (!kunciLayar) { kunciLayar = true; document.addEventListener('visibilitychange', w); } }
+// Layar penuh; di HP sekaligus dikunci mendatar supaya gambarnya selebar TV saat dicerminkan. false: peramban tidak bisa (iPhone)
+async function layarPenuh() {
+  const d = document, e = d.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; if (!f) return false;
+  try { if (!d.fullscreenElement && !d.webkitFullscreenElement) await f.call(e, { navigationUI: 'hide' }); } catch (x) { return false; }
+  if (SENTUH && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); return true;
+}
+const terpasang = () => !!navigator.standalone || matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement || matchMedia('(display-mode: standalone)').matches;
+
 async function screenApp() {
   const $ = (q) => document.querySelector(q), root = $('#ly'); root.hidden = false; document.documentElement.classList.add('is-ly');
   const abc = 'ACDEFHJKLMNPQRTUVWXY3479', code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => abc[v % abc.length]).join('');
+  // Pemain berdiri 2–3 meter dari layar: tampilannya dirancang untuk 1280x720, lalu dibesarkan sampai seukuran layar (TV, monitor besar)
+  const besarkan = () => document.documentElement.style.setProperty('--z', Math.max(TV ? .7 : 1, Math.round(Math.min(innerWidth / 1280, innerHeight / 720) * 100) / 100)); besarkan(); addEventListener('resize', besarkan);
   const slots = [null, null], info = new Map(); // id -> {char, sw, cm, rtt}
   let foe = 0, len = 0, phase = 'lobby', paused = false, net = null, attract = true, keyChar = 0, bz = [0, -1, ''], msg = [0, -1, '', 0], pt = 0, ptAt = 0, keySeq = 0;
   $('#kode-besar').textContent = code;
 
-  const base = NET.inClaude() ? SHARE_URL : location.href.split('#')[0], link = base + '#hp-' + code.toLowerCase();
-  if (base) loadScript(QR_LIB).then(() => { const q = qrcode(0, 'M'); q.addData(link); q.make(); for (const e of document.querySelectorAll('.qr')) e.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => {});
+  const base = NET.inClaude() ? SHARE_URL : location.href.split('#')[0], link = base + '#hp-' + code.toLowerCase(), tautKam = base + '#kam-' + code.toLowerCase();
+  if (base) loadScript(QR_LIB).then(() => { for (const [sel, t] of [['.qr', link], ['#qr-kam', tautKam]]) { const q = qrcode(0, 'M'); q.addData(t); q.make(); for (const e of document.querySelectorAll(sel)) e.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } }).catch(() => {});
 
   let sim = new Sim(event); const tenis = sim, first = location.hash.slice(1); let game = 'tenis', mg = null; // mg: aturan permainan yang sedang dipilih, null untuk tenis
   let world;
@@ -54,9 +69,10 @@ async function screenApp() {
 
   // --- ke HP
   function acts() { if (isMini() && phase === 'play' && !paused) return ['', '']; if (paused) return ['Lanjutkan', 'Lanjutkan']; if (phase === 'lobby') return ['Mulai main', 'Mulai main']; if (phase === 'over') return [$('#lagi').textContent, $('#lagi').textContent]; return [0, 1].map((i) => (sim.phase === 'ready' && sim.server === i ? (D().poin ? 'Servis' : 'Lempar bola') : sim.phase === 'toss' && sim.server === i ? 'Pukul!' : '')); }
-  function push() { if (net) net.set({ gk: game, ph: phase, sl: [...slots], ch: [charOf(0), charOf(1)], foe, len, duel: duel(), sc: phase === 'lobby' ? ['0', '0'] : sim.scoreText(), gm: phase === 'lobby' ? [0, 0] : [...sim.games], act: acts(), bz, msg }); }
+  function push() { if (net) net.set({ gk: game, ph: phase, sl: [...slots], ch: [charOf(0), charOf(1)], foe, len, duel: duel(), org: people, bd: !!D().benda, kid: kamId, henti: kamHenti, sc: phase === 'lobby' ? ['0', '0'] : sim.scoreText(), gm: phase === 'lobby' ? [0, 0] : [...sim.games], act: acts(), bz, msg }); }
 
   function onPeer(id, s) {
+    if (s.kam) return kamPeer(id, s);
     let p = info.get(id); const nu = !p;
     if (nu) { p = { char: 0, sw: s.sw && s.sw[0], cm: s.cm && s.cm[0], rtt: .12 }; info.set(id, p); }
     if (!slots.includes(id)) { const i = slots.indexOf(null); if (i >= 0 && (phase !== 'play' || i === 0 || begin.duel)) { slots[i] = id; p.char = CHARS[s.c] ? s.c : i && charOf(0) === 0 ? 1 : 0; if (paused && D().hp && begin.need()) resume(); changed(); } }
@@ -69,7 +85,7 @@ async function screenApp() {
     if (Array.isArray(s.cm) && s.cm[0] !== p.cm) { p.cm = s.cm[0]; command(s.cm[1], side); }
     if (Array.isArray(s.o) && phase === 'lobby') { const e = $(`#p${side} .rk`); if (e) e.style.transform = `rotate(${+s.o[0] || 0}deg) rotateX(${clamp(+s.o[1] || 0, -80, 80)}deg)`; }
   }
-  function onLeave(id) { info.delete(id); const i = slots.indexOf(id); if (i < 0) return; slots[i] = null; if (phase === 'play' && D().hp && (i === 0 || begin.duel)) { paused = true; $('#jeda').hidden = false; const c = id.startsWith('cam:'); $('#jeda h2').textContent = c ? 'Webcam mati' : 'HP Pemain ' + (i + 1) + ' terputus'; $('#jeda-teks').textContent = c ? 'Kembali ke lobi untuk menyalakannya lagi, atau pindai kode ini untuk lanjut dengan HP.' : 'Pindai lagi untuk melanjutkan, atau lanjut dengan tombol spasi.'; } else if (i === 0 && slots[1]) { slots[0] = slots[1]; slots[1] = null; } changed(); }
+  function onLeave(id) { if (id === kamId) return kamLepas(); info.delete(id); const i = slots.indexOf(id); if (i < 0) return; slots[i] = null; if (phase === 'play' && D().hp && (i === 0 || begin.duel)) { paused = true; $('#jeda').hidden = false; const c = id.startsWith('cam:'); $('#jeda h2').textContent = c ? kamera() + ' mati' : 'HP Pemain ' + (i + 1) + ' terputus'; const jauh = c && cam && cam.jauh; $('#jeda .qr').hidden = !!jauh; $('#jeda-teks').textContent = jauh ? 'Nyalakan lagi kameranya di HP untuk melanjutkan, atau kembali ke lobi.' : c ? 'Kembali ke lobi untuk menyalakannya lagi, atau pindai kode ini untuk lanjut dengan HP.' : 'Pindai lagi untuk melanjutkan, atau lanjut dengan tombol spasi.'; } else if (i === 0 && slots[1]) { slots[0] = slots[1]; slots[1] = null; } changed(); }
   // Gerak tangan pemain asli untuk karakternya, dari webcam atau HP
   function live(side) { const id = slots[side]; if (attract || !id) return null; if (id.startsWith('cam:')) return cam ? cam.live(+id[4]) : null; const p = info.get(id); return p.q && performance.now() - p.qAt < 1200 ? phoneRig(p.q) : null; }
   begin.need = () => slots[0] && (!begin.duel || slots[1]);
@@ -97,7 +113,7 @@ async function screenApp() {
   function miniStart(o) { const n = miniCount(), c = miniChars(); world.stage(D().stage(vs() ? FOES[foe] : null)); world.setPlayers(...c); world.act.show(true, n); mg.start(n, { ...o, foe: vs() ? FOES[foe] : null }); root.classList.remove('dua'); return c; }
   function miniPaint() {
     const c = miniChars(), on = camOn(); [0, 1].forEach((i) => { const e = $('#p' + i), use = i < people; e.classList.toggle('ada', use); e.querySelector('.rk').className = 'rk polos'; e.querySelector('.wj').innerHTML = use ? face(c[i]) : ''; e.querySelector('b').textContent = use ? CHARS[c[i]].name : 'Pemain kedua'; e.querySelector('small').textContent = use ? (i ? 'Yang di kanan. ' : people > 1 ? 'Yang di kiri. ' : '') + 'Klik untuk ganti karakter' : 'Pilih “2 orang” untuk main bersebelahan'; $('#ganti-' + i).hidden = !use; });
-    if (D().lawan) foePaint(people > 1); $('#cam-nyala').hidden = !on; $('#mulai').textContent = on ? 'Mulai main' : 'Nyalakan webcam'; $('#papan-ketik').hidden = true;
+    if (D().lawan) foePaint(people > 1); $('#mulai').textContent = on ? 'Mulai main' : sumber === 'hp' ? 'Menunggu kamera HP…' : 'Nyalakan ' + KAM; $('#mulai').disabled = !on && sumber === 'hp'; $('#papan-ketik').hidden = true;
   }
   function miniBegin() {
     if (camOnly() && !camOn()) return camToggle(); attract = false; phase = 'play'; paused = false; if (cam) cam.tracks.forEach((t) => t.move.centre()); const c = begin.c = miniStart(); begin.duel = miniN() > 1; begin.next = false; camView();
@@ -143,7 +159,7 @@ async function screenApp() {
     if (!two) FOES.forEach((f, i) => { $('#foe-' + i).onclick = () => { foe = i; Sound.unlock(); Sound.click(); if (camOnly()) { demo(); paint(); push(); } else changed(); }; });
   }
   function paint() {
-    let R = D().rekor ? rek(D().rekorId ? D().rekorId(ui) : game) : 0; $('#rekor').textContent = R ? 'Rekormu: ' + D().rekor(R) + '.' : ''; if (camOnly()) return miniPaint(); $('#cam-nyala').hidden = false;
+    let R = D().rekor ? rek(D().rekorId ? D().rekorId(ui) : game) : 0; $('#rekor').textContent = R ? 'Rekormu: ' + D().rekor(R) + '.' : ''; if (camOnly()) return miniPaint(); $('#mulai').disabled = false;
     [0, 1].forEach((i) => { const on = !!slots[i], e = $('#p' + i); e.classList.toggle('ada', on); e.querySelector('.wj').innerHTML = on ? face(charOf(i)) : ''; e.querySelector('b').textContent = on ? CHARS[charOf(i)].name : isMini() ? (i ? 'Pemain kedua' : 'Pemain pertama') : i ? 'Raket kedua' : 'Raket pertama'; const cam = isCam(i); $('#ganti-' + i).hidden = !cam && !(i === 0 && !on); e.querySelector('.rk').className = 'rk'; e.querySelector('small').textContent = cam ? 'Webcam. Klik untuk ganti karakter' : on ? 'Tersambung. Coba ayunkan!' : i ? 'Opsional, untuk main berdua' : 'Menunggu HP…'; });
     foePaint(duel());
     $('#panjang').innerHTML = panjang().map((n, i) => `<button type="button" id="len-${i}" aria-pressed="${i === len}">${n} ${D().poin ? 'poin' : 'game'}</button>`).join(''); LENGTHS.forEach((n, i) => { $('#len-' + i).onclick = () => { len = i; Sound.click(); changed(); }; });
@@ -152,37 +168,64 @@ async function screenApp() {
   [0, 1].forEach((i) => { $('#ganti-' + i).onclick = () => { Sound.unlock(); Sound.click(); if (camOnly()) return miniSwap(i); if (slots[i]) { const p = info.get(slots[i]), other = slots[1 - i] ? charOf(1 - i) : -1; do p.char = (p.char + 1) % 4; while (p.char === other); } else keyChar = (keyChar + 1) % 4; changed(); }; });
 
   // --- webcam: tiap orang di depan kamera diperlakukan seperti satu raket HP
-  let cam = null, people = 1, camBusy = false, mode = 'hp', hands = [1, 1]; // hands: tangan pemegang raket tiap orang di webcam, 1 = kanan
+  let cam = null, people = 1, camBusy = false, mode = 'hp', sumber = 'web', adaKamera = true, muka = 'user', kamId = null, kamHenti = 0, kamCm, kamPg, camWeb = null, camHp = null, hands = [1, 1]; // hands: tangan pemegang raket tiap orang di webcam, 1 = kanan
   const camSay = (t) => { $('#cam-status').textContent = t; }, camOn = () => !!(cam && cam.on);
-  const camIdle = () => camSay((isMini() ? 'Mundur 2–3 meter sampai ' + (D().kaki ? 'seluruh badan' : 'rentangan tangan') + ' masuk gambar.' : 'Berdiri 2–3 meter dari kamera.') + ' Video diproses di perangkat ini dan tidak dikirim.');
+  const KAM = SENTUH ? 'kamera' : 'webcam', kamera = () => (cam && cam.jauh ? 'Kamera HP' : SENTUH ? 'Kamera' : 'Webcam'); if (SENTUH) $('#cara-cam').textContent = 'Kamera';
+  const camIdle = () => camSay(sumber === 'hp' ? (kamId ? 'HP tersambung. Tekan “Nyalakan kamera” di HP.' : 'Pindai kode ini dengan HP yang akan jadi kamera, atau buka halaman ini di HP dan ketik kode ' + code + '.') : (isMini() ? 'Mundur 2–3 meter sampai ' + (D().kaki ? 'seluruh badan' : 'rentangan tangan') + ' masuk gambar.' : 'Berdiri 2–3 meter dari kamera.') + ' Video diproses di perangkat ini dan tidak dikirim.');
   function camJoin() {
     for (let i = 0; i < 2; i++) { const id = 'cam:' + i, want = camOn() && i < people, has = info.has(id); if (want && !has) { onPeer(id, {}); if (slots.includes(id)) info.get(id).rtt = .24; } else if (!want && has) onLeave(id); }
     const full = [...Array(people)].some((_, i) => !slots.includes('cam:' + i)); if (camOn() && full && !camOnly()) camSay('Tempat pemain penuh. Putuskan raket HP dulu untuk ' + people + ' orang di webcam.');
   }
-  function camView() { if (cam) { cam.pegang(!!D().benda && camOn()); cam.tinju = !!D().pukul; } $('#siap').hidden = !(phase === 'play' && mg && mg.phase === 'siap' && D().benda); root.classList.toggle('tunggu', !$('#siap').hidden); if (camOnly()) { if (phase === 'lobby') paint(); else if (phase === 'play' && !camOn() && !paused) { paused = true; $('#jeda').hidden = false; $('#jeda h2').textContent = 'Webcam mati'; $('#jeda-teks').textContent = 'Kembali ke lobi untuk menyalakannya lagi.'; } } if (cam) cam.canvas = phase === 'lobby' ? $('#cam-lobi') : $('#cam-hud'); $('#cam-hud').hidden = !camOn() || phase === 'lobby'; $('#cam-lobi').hidden = !camOn(); $('#cam-kosong').style.display = camOn() ? 'none' : ''; $('#cam-nyala').textContent = camOn() ? 'Matikan webcam' : 'Nyalakan webcam'; }
+  function camView() { if (cam) { cam.pegang(!!D().benda && camOn()); cam.tinju = !!D().pukul; } $('#siap').hidden = !(phase === 'play' && mg && mg.phase === 'siap' && D().benda); root.classList.toggle('tunggu', !$('#siap').hidden); if (camOnly()) { if (phase === 'lobby') paint(); else if (phase === 'play' && !camOn() && !paused) { paused = true; $('#jeda').hidden = false; $('#jeda h2').textContent = kamera() + ' mati'; $('#jeda-teks').textContent = cam && cam.jauh ? 'Nyalakan lagi kameranya di HP untuk melanjutkan, atau kembali ke lobi.' : 'Kembali ke lobi untuk menyalakannya lagi.'; } } if (cam) cam.canvas = phase === 'lobby' ? $('#cam-lobi') : $('#cam-hud'); $('#cam-hud').hidden = !camOn() || phase === 'lobby'; $('#cam-lobi').hidden = !camOn(); $('#cam-kosong').style.display = camOn() || sumber === 'hp' && !kamId ? 'none' : ''; $('#qr-kam').hidden = camOn() || sumber !== 'hp' || !!kamId; $('#cam-nyala').textContent = camOn() ? (cam.jauh ? 'Lepas kamera HP' : 'Matikan ' + KAM) : 'Nyalakan ' + KAM; $('#cam-nyala').hidden = !camOn() && (camOnly() || sumber === 'hp'); $('#cam-hp').hidden = camOn() || SENTUH || NET.inClaude() || sumber === 'hp' && !adaKamera; $('#cam-hp').textContent = sumber === 'hp' ? 'Pakai webcam di sini' : 'Pakai kamera HP'; $('#cam-balik').hidden = !SENTUH; $('#cam-balik').textContent = muka === 'user' ? 'Kamera depan' : 'Kamera belakang'; }
   function camSeen(s) {
     if (phase !== 'lobby' || camSeen.k === s.join()) return; camSeen.k = s.join(); const n = s.filter(Boolean).length;
     camSay(n < people ? (isMini() && people === 1 ? D().mundur || 'Mundur sampai kedua tangan yang direntangkan masuk gambar.' : people === 2 ? (n ? 'Baru satu orang terlihat. Berdiri berdampingan.' : 'Berdiri berdampingan, badan atas terlihat.') : 'Mundur sampai badan atas terlihat.') : isMini() ? 'Terlihat! Angkat kedua tangan untuk mulai.' : 'Terlihat! Coba ayun, lalu angkat kedua tangan untuk mulai.');
   }
-  async function camToggle() {
-    if (camBusy) return; Sound.unlock(); if (camOn()) { cam.stop(); camJoin(); camIdle(); camView(); return; }
-    camBusy = true; $('#cam-nyala').disabled = true; camSay('Meminta izin kamera…');
-    if (!cam) cam = new CamInput({
+  const camBuat = (K) => { const c = new K({
       onSwing(i, n, p, l, f, d) { const id = 'cam:' + i; if (camOnly()) return miniMove(id, 'swing', { power: p, loft: l, dir: d, seq: n, final: f }); if (!info.has(id)) return; info.get(id).rtt = cam.lag * 2; onPeer(id, { sw: [n, p, l, d] }); },
       onToss(i) { const s = slots.indexOf('cam:' + i); if (s >= 0 && phase === 'play' && !paused && !isMini()) sim.throwUp(s); },
       onAct(i) { if (phase === 'over' && performance.now() - begin.overAt < 2200) return; if (phase !== 'play' || paused) command('act', Math.max(0, slots.indexOf('cam:' + i))); },
-      onMove(i, k, d) { miniMove('cam:' + i, k, d); }, onSeen: camSeen, onLoad: (p) => camSay('Memuat pelacak gerak… ' + p + '%'), onEnd() { cam.stop(); camJoin(); camIdle(); camView(); } });
-    cam.sens(camToggle.sens || 1); hands.forEach((h, i) => cam.hand(i, h));
-    try { await cam.start(people); camSeen.k = ''; camSay('Berdiri di depan kamera.'); camJoin(); }
-    catch (e) { camSay({ NotAllowedError: 'Kamera belum diizinkan. Izinkan kamera untuk halaman ini, lalu coba lagi.', NotFoundError: 'Tidak ada webcam di perangkat ini.', NotReadableError: 'Webcam sedang dipakai aplikasi lain.' }[e.name] || 'Webcam tidak bisa dipakai di sini. Coba lewat Chrome atau Edge.'); }
+      onMove(i, k, d) { miniMove('cam:' + i, k, d); }, onSeen: camSeen, onLoad: (p) => camSay('Memuat pelacak gerak… ' + p + '%'), onEnd() { cam.stop(); camJoin(); camIdle(); camView(); } }); c.sens(camToggle.sens || 1); hands.forEach((h, i) => c.hand(i, h)); return c; };
+  function camMati() { if (camOn()) { cam.stop(); camJoin(); } camIdle(); camView(); }
+  async function camToggle() {
+    if (camBusy) return; Sound.unlock(); if (camOn()) { if (cam.jauh) { kamHenti++; push(); } camMati(); return; } if (sumber === 'hp') return;
+    camBusy = true; $('#cam-nyala').disabled = true; camSay('Meminta izin kamera…'); cam = camWeb || (camWeb = camBuat(CamInput));
+    try { await cam.start(people, muka); camSeen.k = ''; camSay('Berdiri di depan kamera.'); camJoin(); }
+    catch (e) { if (e.name === 'NotFoundError' || e.message === 'tidak-ada') adaKamera = false; if (!adaKamera && !SENTUH && !NET.inClaude()) { camBusy = false; $('#cam-nyala').disabled = false; return camSumber('hp'); } camSay({ NotAllowedError: 'Kamera belum diizinkan. Izinkan kamera untuk halaman ini, lalu coba lagi.', NotFoundError: 'Tidak ada webcam di perangkat ini.', NotReadableError: 'Webcam sedang dipakai aplikasi lain.' }[e.name] || 'Webcam tidak bisa dipakai di sini. Coba lewat Chrome atau Edge.'); }
     camBusy = false; $('#cam-nyala').disabled = false; camView();
   }
+
+  // --- kamera HP: HP lain menjadi mata untuk layar ini, sekaligus kendali jarak jauhnya (lihat jauh.js)
+  function camSumber(s) { if (camBusy || sumber === s) return; sumber = s; if (camOn()) { cam.stop(); camJoin(); } camIdle(); camView(); if (camOnly() && phase === 'lobby') paint(); push(); }
+  function kamPeer(id, s) {
+    if (kamId && kamId !== id) return; const baru = !kamId; if (baru) { kamId = id; kamCm = s.cm && s.cm[0]; camSumber('hp'); if (!camOnly()) pick('cam'); camIdle(); camView(); if (phase === 'lobby') { $('#lobi').scrollTop = 0; paint(); } push(); }
+    if (s.pg === pt && kamPg !== pt) { kamPg = pt; if (camHp) camHp.rtt = lerp(camHp.rtt, Math.min(.4, (performance.now() - ptAt) / 1000), .3); }
+    const on = camOn() && cam.jauh; if (s.kam === 2 && !on) kamNyala(); else if (s.kam !== 2 && on) camMati();
+    if (Array.isArray(s.cm) && s.cm[0] !== kamCm) { kamCm = s.cm[0]; kamPerintah(s.cm[1], s.cm[2]); }
+  }
+  function kamNyala() {
+    if (camOn()) cam.stop(); sumber = 'hp'; cam = camHp || (camHp = camBuat(CamJauh)); cam.start(people); camSeen.k = ''; camSay('Berdiri di depan kamera HP.'); camJoin(); camView(); if (phase === 'lobby') paint(); push();
+    if (paused && phase === 'play' && camOn() && (camOnly() || begin.need())) resume();
+  }
+  function kamLepas() { kamId = null; const main = camOn() && cam.jauh; if (main) camMati(); else { camIdle(); camView(); } if (phase === 'lobby') paint(); push(); }
+  function kamPerintah(c, v) {
+    if (c === 'act' || c === 'foe') { if (c === 'act' && phase === 'lobby' && camOnly() && !camOn()) return; command(c, 0); if (camOnly() && phase === 'lobby') { demo(); paint(); } }
+    else if (c === 'lobi' && phase !== 'lobby') lobby(); else if (c === 'org' && phase === 'lobby') many(v === 2 ? 2 : 1);
+    else if (c === 'game' && MINI[v]) { if (phase !== 'lobby') lobby(); setGame(v); if (!camOnly()) pick('cam'); }
+  }
+  $('#cam-hp').onclick = () => { Sound.unlock(); Sound.click(); camSumber(sumber === 'hp' ? 'web' : 'hp'); };
+  $('#cam-balik').onclick = async () => { if (camBusy) return; Sound.click(); const b = muka === 'user' ? 'environment' : 'user'; if (!camOn()) { muka = b; return camView(); } camBusy = true; try { await cam.ganti(b); muka = b; } catch (e) { camSay('Kamera itu tidak bisa dibuka.'); try { await cam.ganti(muka); } catch (x) { camMati(); } } camBusy = false; camView(); };
   const pick = (m) => { mode = m; $('#cara-hp').setAttribute('aria-pressed', m === 'hp'); $('#cara-cam').setAttribute('aria-pressed', m === 'cam'); $('#pasang').hidden = m !== 'hp'; $('#kamera').hidden = m !== 'cam'; };
   $('#cara-hp').onclick = () => { Sound.click(); pick('hp'); }; $('#cara-cam').onclick = () => { Sound.click(); pick('cam'); };
   const handUi = () => hands.forEach((h, i) => { const e = $('#cam-t' + i); e.hidden = i >= people; e.textContent = people > 1 ? 'P' + (i + 1) + ' raket ' + (h ? 'kanan' : 'kiri') : 'Raket di tangan ' + (h ? 'kanan' : 'kiri'); });
-  [0, 1].forEach((i) => { $('#cam-t' + i).onclick = () => { hands[i] = 1 - hands[i]; if (cam) cam.hand(i, hands[i]); Sound.click(); handUi(); }; }); handUi();
-  const many = async (n) => { people = n; handUi(); $('#cam-1').setAttribute('aria-pressed', n === 1); $('#cam-2').setAttribute('aria-pressed', n === 2); if (camOn()) { camSeen.k = ''; camSay('Berdiri di depan kamera.'); await cam.setPeople(n); camJoin(); } if (isMini() && phase === 'lobby') { demo(); paint(); } };
-  $('#cam-1').onclick = () => many(1); $('#cam-2').onclick = () => many(2); $('#cam-nyala').onclick = camToggle; camIdle();
+  [0, 1].forEach((i) => { $('#cam-t' + i).onclick = () => { hands[i] = 1 - hands[i]; for (const c of [camWeb, camHp]) if (c) c.hand(i, hands[i]); Sound.click(); handUi(); }; }); handUi();
+  const many = async (n) => { people = n; handUi(); $('#cam-1').setAttribute('aria-pressed', n === 1); $('#cam-2').setAttribute('aria-pressed', n === 2); if (camOn()) { camSeen.k = ''; camSay('Berdiri di depan kamera.'); await cam.setPeople(n); camJoin(); } if (isMini() && phase === 'lobby') { demo(); paint(); } push(); };
+  $('#cam-1').onclick = () => many(1); $('#cam-2').onclick = () => many(2); $('#cam-nyala').onclick = camToggle; if (SENTUH) pick('cam'); camIdle(); camView();
+  if (!SENTUH && !NET.inClaude()) {   // perangkat tanpa kamera (TV) langsung menawarkan kamera HP; webcam yang dicolok belakangan memunculkan lagi pilihannya
+    const M = navigator.mediaDevices, ada = (v) => { if (v === adaKamera) return; adaKamera = v; if (!v && !camOn()) camSumber('hp'); camView(); };
+    const cek = () => M.enumerateDevices().then((l) => ada(l.some((d) => d.kind === 'videoinput'))).catch(() => {});
+    if (M && M.enumerateDevices) { cek(); if (M.addEventListener) M.addEventListener('devicechange', cek); } else ada(false);
+  }
 
   $('#siap button').onclick = () => { Sound.click(); if (mg && mg.tanpaBenda) mg.tanpaBenda(); };
   $('#mulai').onclick = begin; $('#lagi').onclick = again; $('#ke-lobi').onclick = lobby; $('#keluar').onclick = lobby; $('#jeda-lobi').onclick = lobby;
@@ -203,8 +246,15 @@ async function screenApp() {
   world.onSlow = () => { if (gfx > 0) gSay(camIn() ? 'Komputer ini kewalahan, jadi gerakan di webcam ikut terlambat. Pilih tingkat yang lebih ringan.' : 'Komputer ini kewalahan. Pilih tingkat yang lebih ringan supaya ayunan terasa cepat.', ' (berat)'); };
   gb.onclick = () => { Sound.click(); gOpen(gm.hidden); }; gm.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; Sound.click(); gSet(+b.dataset.g, true); };
   addEventListener('pointerdown', (e) => { if (!gm.hidden && !e.target.closest('#alat')) gOpen(false); });
-  { let g = 1; try { g = +(localStorage.getItem(GKEY) ?? 1); } catch (e) {} if (!LOOKS[g] || !able(g)) g = 1; if (g !== 1) gSet(g); else { gMark(); gSay(); } }
-  $('#penuh').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); };
+  { let g = TV ? 0 : 1; try { g = +(localStorage.getItem(GKEY) || g); } catch (e) {} if (!LOOKS[g] || !able(g)) g = 1; if (g !== 1) gSet(g); else { gMark(); gSay(); } }
+  const pi = $('#info-penuh'); $('#penuh').hidden = terpasang();
+  $('#penuh').onclick = async () => { const d = document; if (d.fullscreenElement) return d.exitFullscreen(); if (!pi.hidden) { pi.hidden = true; return; } if (!(await layarPenuh())) pi.hidden = false; };
+  pi.onclick = () => { pi.hidden = true; };
+  if (TV) addEventListener('click', () => layarPenuh(), { once: true }); // TV dipakai hanya untuk bermain: tekan OK pertama langsung layar penuh
+  addEventListener('keydown', () => Sound.unlock());
+  // Saat main, tombol-tombol di bawah menghilang sendiri supaya gambarnya bersih; sentuhan, tetikus, atau remote memunculkannya lagi
+  let diamT = 0; const sibukLayar = () => { root.classList.remove('bersih'); clearTimeout(diamT); diamT = setTimeout(() => { if (!gm.hidden || !pi.hidden) return; root.classList.add('bersih'); const f = document.activeElement; if (phase === 'play' && f && $('#alat').contains(f)) f.blur(); }, 4000); };
+  for (const e of ['pointerdown', 'pointermove', 'keydown']) addEventListener(e, sibukLayar, { passive: true }); sibukLayar();
   addEventListener('pointerdown', () => Sound.unlock());
   addEventListener('keydown', (e) => {
     if (e.repeat || phase !== 'play') return; const k = e.code; if (!['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(k)) return; e.preventDefault(); Sound.unlock();
@@ -214,10 +264,10 @@ async function screenApp() {
   $('#lapangan').addEventListener('pointerdown', (e) => { if (phase === 'play' && !slots[0] && !paused && !isMini()) sim.swing(0, { power: .62, dir: clamp((e.clientX / innerWidth - .5) * 2, -1, 1) * .7, seq: 'k' + ++keySeq, quick: true }); });
 
   begin.keys = $('#papan-ketik').innerHTML; lobby(); setGame(MINI[first] ? first : 'tenis', !!MINI[first]); Sound.music(1);
-  openNet({ code, role: 'ly', onPeer, onLeave, onLink(ok) { $('#sambung').textContent = ok ? 'Siap menerima raket' : 'Menyambungkan…'; $('#sambung').classList.toggle('ok', ok); } })
+  openNet({ code, role: 'ly', cepat: true, onFrame(id, b) { if (id === kamId && cam && cam.jauh) cam.terima(b); }, onPeer, onLeave, onLink(ok) { $('#sambung').textContent = ok ? 'Siap menerima raket' : 'Menyambungkan…'; $('#sambung').classList.toggle('ok', ok); } })
     .then((n) => { net = n; push(); announceScreen(code); setInterval(() => { if (slots.some(Boolean)) { pt++; ptAt = performance.now(); net.set({ pt }); } }, 1500); })
     .catch(() => { $('#sambung').textContent = 'Sambungan HP tidak tersedia di sini. Kamu tetap bisa main dengan spasi.'; });
-  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+  jagaLayar();
 
   let last = performance.now(), acc = 0;
   (function loop(now) {
@@ -230,7 +280,7 @@ async function screenApp() {
 }
 
 {
-  const h = /^#hp-([a-z0-9]{4})$/i.exec(location.hash), small = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
-  if (h) phoneApp(h[1]); else if (small) { phoneApp(''); document.querySelector('#jadi-layar').onclick = () => { document.querySelector('#hp').hidden = true; document.documentElement.classList.remove('is-hp'); screenApp(); }; } else screenApp();
+  const h = /^#(hp|kam)-([a-z0-9]{4})$/i.exec(location.hash), small = SENTUH && Math.min(screen.width, screen.height) < 600;
+  if (h && h[1].toLowerCase() === 'kam') kamApp(h[2].toUpperCase()); else if (h) phoneApp(h[2]); else if (small) { phoneApp(''); document.querySelector('#jadi-layar').onclick = () => { layarPenuh(); document.querySelector('#hp').hidden = true; document.documentElement.classList.remove('is-hp'); screenApp(); }; } else screenApp();
   addEventListener('hashchange', () => location.reload());
 }

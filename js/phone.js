@@ -38,6 +38,7 @@ function phoneApp(startCode) {
   const code = $('#kode');
   const go = (c) => { c = (c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 4) { $('#kode-err').textContent = 'Kode terdiri dari 4 huruf/angka.'; return; } connect(c); };
   $('#gabung').addEventListener('submit', (e) => { e.preventDefault(); go(code.value); });
+  $('#gabung-kam').onclick = () => { const c = code.value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length !== 4) $('#kode-err').textContent = 'Kode terdiri dari 4 huruf/angka.'; else location.hash = '#kam-' + c; }; $('#gabung-kam').hidden = NET.inClaude();
   findScreens((list) => { const b = $('#layar-ada'); b.replaceChildren(...[...new Set(list)].filter((c) => /^[A-Z0-9]{4}$/.test(c)).slice(0, 4).map((c) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Gabung ke layar ' + c; x.onclick = () => go(c); return x; })); }).catch(() => {});
   if (startCode) connect(startCode.toUpperCase()); else show('hp-masuk');
 
@@ -80,8 +81,7 @@ function phoneApp(startCode) {
       ready(true);
     } catch (e) { b.disabled = false; noMotion(); }
   }
-  function ready(m) { att.centre(); $('#hp-lurus').hidden = !m; show('hp-raket'); $('#hp-raket').classList.toggle('usap', !m); $('#hp-mode').textContent = m ? 'Ayunkan HP seperti raket' : 'Usap layar untuk memukul'; if (net) net.set({ ok: 1 }); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); render(); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); });
+  function ready(m) { att.centre(); $('#hp-lurus').hidden = !m; show('hp-raket'); $('#hp-raket').classList.toggle('usap', !m); $('#hp-mode').textContent = m ? 'Ayunkan HP seperti raket' : 'Usap layar untuk memukul'; if (net) net.set({ ok: 1 }); jagaLayar(); render(); }
   $('#aktifkan').onclick = enable; $('#usap-saja').onclick = () => { Sound.unlock(); ready(false); };
 
   // --- usapan: selalu bisa, juga saat sensor aktif

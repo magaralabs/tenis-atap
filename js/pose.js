@@ -82,6 +82,7 @@ class PoseGame {
     this.n = n; this.demo = !!o.demo; this.t = 0; this.k = 0; this.walls = []; this.phase = 'play'; this.wait = this.demo ? .4 : 3.3; this.say = 4; this.held = 0; this.lost = -1; this.last = []; this.legs = false;
     this.players = Array.from({ length: n }, () => ({ life: POSE_LIFE, ok: 0, sum: 0, run: 0, rig: null, seenT: 0, hist: [], fit: null, hitT: -9, passT: -9, bot: [...POSE_REST.a, 0, 4, 4], wrong: null }));
   }
+  input() {} // ayunan, lompatan, dan tombol tidak dipakai: yang dinilai hanya posisi badan
   get wall() { return this.walls.find((w) => !w.judged) || null; }
   pick() {
     const k = this.k, r = this.rnd, prev = this.last[0], lv = k < 4 ? 0 : k < 9 ? 1 : 2; let p;

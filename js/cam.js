@@ -44,12 +44,14 @@ class ArmSwing {
   loft(b) { const r = -b.dy / (Math.hypot(b.dx, b.dy, b.dz) || 1); return Math.round(Math.sign(r) * Math.min(1, Math.max(0, (Math.abs(r) - .4) / .45)) * 100) / 100; }
 }
 
+// Kesalahan di permainan tetap dilaporkan, tetapi tidak boleh menghentikan pembaca badan
+const camAman = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, typeof f !== 'function' ? f : (...a) => { try { return f(...a); } catch (e) { setTimeout(() => { throw e; }); } }]));
 class CamInput {
-  constructor(o) { this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d), () => o.onToss && o.onToss(i)), body: new BodyRig(), move: new BodyMove((k, d) => o.onMove && o.onMove(i, k, d)), pukul: new BacaPukul((d) => o.onMove && o.onMove(i, 'pukul', d)), rig: null, rigAt: 0, acted: false })); this.on = false; this.lag = .12; this.salah = 0; this.cost = []; this.canvas = null; this.tinju = false; }
+  constructor(o) { o = camAman(o); this.o = o; this.people = 1; this.tracks = [0, 1].map((i) => ({ x: null, at: -9, arm: new ArmSwing((n, p, l, f, d) => o.onSwing(i, n, p, l, f, d), () => o.onToss && o.onToss(i)), body: new BodyRig(), move: new BodyMove((k, d) => o.onMove && o.onMove(i, k, d)), pukul: new BacaPukul((d) => o.onMove && o.onMove(i, 'pukul', d)), rig: null, rigAt: 0, acted: false })); this.on = false; this.lag = .12; this.salah = 0; this.cost = []; this.canvas = null; this.tinju = false; }
   get dir() { return new URL('vendor/mediapipe/', document.baseURI).href; }
   hand(i, main) { const a = this.tracks[i].arm; a.main = main; a.h = [[], []]; a.oh = []; a.tossOk = false; }
-  // Sendi pemain i yang terbaru, atau null jika sudah basi
-  live(i) { const k = this.tracks[i]; return this.on && k.rig && performance.now() - k.rigAt < 400 ? k.rig : null; }
+  // Sendi pemain i yang terbaru, atau null jika sudah basi. Dari kamera HP lebih sabar, karena Wi-Fi bisa tersendat sebentar
+  live(i) { const k = this.tracks[i]; return this.on && k.rig && performance.now() - k.rigAt < (this.jauh ? 700 : 400) ? k.rig : null; }
   // Permainan pedang juga mengamati benda di tangan. Pembacanya baru diunduh saat pertama dipakai.
   pegang(on) { if (!on) { if (this.benda && this.benda.on) this.benda.stop(); return; } if (!this.benda) this.benda = new Pengamat(this.tracks); if (!this.benda.on) this.benda.start().then(() => { this.benda.gagal = false; }).catch(() => { this.benda.gagal = true; }); }
   sens(v) { this.tracks.forEach((t) => { t.arm.sens = v; }); }

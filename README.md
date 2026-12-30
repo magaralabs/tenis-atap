@@ -23,7 +23,7 @@ Tulisan dan tombol ikut membesar di layar lebar, dan tombol di bawah menghilang 
 
 **TV membuka gamenya, HP jadi kameranya (disarankan).** Gambarnya memenuhi TV dan jedanya lebih pendek daripada mencerminkan layar.
 
-1. Buka https://magaralabs.github.io/tenis-atap/ di peramban TV, atau di laptop yang tersambung ke TV lewat kabel HDMI.
+1. Buka https://magaralabs.github.io/tenis-atap/ di peramban TV, atau di laptop, iPad, atau tablet yang tersambung ke TV lewat kabel HDMI.
 2. Pilih game. Kalau perangkat itu tidak punya kamera, kode QR langsung muncul; kalau punya, tekan **Pakai kamera HP**.
 3. Pindai kode QR itu dengan HP, atau buka alamat yang sama di HP, ketik kodenya, lalu tekan **Jadi kamera**.
 4. Tekan **Nyalakan kamera**, sandarkan HP di dekat TV menghadap kamu, mundur 2–3 meter, dan angkat kedua tangan untuk mulai.

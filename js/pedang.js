@@ -14,7 +14,7 @@ class PedangGame extends Ajang {
     this.ronde = 0; this.antre = []; this.lewat = false; this.tungguT = 0; this.lambat = 0; this.players.forEach((p) => Object.assign(p, { menang: 0, kena: 0, tangkis: 0, siapT: 0, sat: 0, on: [true, true], H: [], D: [], T: [], V: [0, 0], VD: [[0, 0], [0, 0]], q: [[], []], gerakT: [-9, -9], tebasT: [-9, -9], arm: [true, true], off: 0, duck: 0, hilang: [0, 0] })); this.baru();
     if (!this.demo) this.phase = 'siap';
   }
-  baru() { this.ronde++; this.rt = 0; this.sisa = DUEL.detik; this.st = 'aba'; this.stT = this.t; this.antre.length = 0; this.players.forEach((p) => { p.hp = p.hpTampil = DUEL.darah; p.ten = 100; p.tenT = -9; p.stun = -9; p.kenaT = -9; p.jatuh = 0; if (p.ai) this.otak(p, 'jaga', this.r(.9, 1.6)); }); }
+  baru() { this.ronde++; this.disebut = false; this.rt = 0; this.sisa = DUEL.detik; this.st = 'aba'; this.stT = this.t; this.antre.length = 0; this.players.forEach((p) => { p.hp = p.hpTampil = DUEL.darah; p.ten = 100; p.tenT = -9; p.stun = -9; p.kenaT = -9; p.jatuh = 0; if (p.ai) this.otak(p, 'jaga', this.r(.9, 1.6)); }); }
   start(n, o) { super.start(n, o); if (!this.demo) { this.phase = 'siap'; this.cb('siap', null); } }
   // Tahap siap: semua pemain harus memegang benda di kedua tangan sebelum hitungan mundur
   step(dt, inp) {
@@ -79,7 +79,7 @@ class PedangGame extends Ajang {
     if (this.lambat > 0) { this.lambat -= dt; dt *= .35; } const P = this.players; P.forEach((p) => { this.badan(p, dt); p.hpTampil += (p.hp - p.hpTampil) * (1 - Math.exp(-dt * 3)); if (this.t - p.tenT > .55) p.ten = Math.min(100, p.ten + dt * (p.satu ? 20 : 24)); });
     const u = this.t - this.stT; if (this.st === 'aba') { if (!this.disebut) { this.disebut = true; this.cb('ronde', this.ronde); } if (u > (this.demo ? .3 : 1.5)) { this.st = 'main'; this.stT = this.t; this.cb('mulai'); } }
     else if (this.st === 'main') { const a = Math.ceil(this.sisa); this.sisa -= dt; const b = Math.ceil(this.sisa); if (b !== a && b >= 0) this.cb('sec', b); this.antre.filter((s) => this.t >= s.at).forEach((s) => { const k = this.antre.indexOf(s); if (k < 0) return; this.selesaikan(s); const m = this.antre.indexOf(s); if (m >= 0) this.antre.splice(m, 1); }); if (this.st === 'main' && this.sisa <= 0) { const [a1, b1] = P; if (Math.abs(a1.hp - b1.hp) > .5) this.tutup(a1.hp > b1.hp ? 0 : 1); else if (this.sisa < -20) this.tutup(-1); } }
-    else if (u > 2.9) { const w = P.findIndex((p) => p.menang >= DUEL.menang); if (w >= 0) return this.end(w); if (this.ronde >= 5) return this.end(P[0].menang === P[1].menang ? -1 : P[0].menang > P[1].menang ? 0 : 1); this.disebut = false; this.baru(); }
+    else if (u > 2.9) { const w = P.findIndex((p) => p.menang >= DUEL.menang); if (w >= 0) return this.end(w); if (this.ronde >= 5) return this.end(P[0].menang === P[1].menang ? -1 : P[0].menang > P[1].menang ? 0 : 1); this.baru(); }
     this.pikir(dt);
   }
 
@@ -106,12 +106,13 @@ class PedangGame extends Ajang {
   }
   // Dua ruas lengan dari letak tangan yang diinginkan
   lengan(p) {
-    const { l1, l2, bahu } = DUEL, arms = [0, 1].map((j) => { const e = j ? 1 : -1, S = [e * bahu[0], bahu[1], 0], T = p.H[j], v = T.map((q, c) => q - S[c]), D = clamp(Math.hypot(...v), .2, (l1 + l2) * .985), n = mati(v), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)); let b = [e * .7, -1, -.25]; const k = b[0] * n[0] + b[1] * n[1] + b[2] * n[2]; b = mati(b.map((q, c) => q - n[c] * k)); const E = n.map((q, c) => q * a + b[c] * h), F = n.map((q, c) => q * D - E[c]), z = (q) => { const w = mati(q); return [w[0], w[1], -w[2]]; }; p.E = p.E || []; p.E[j] = E.map((q, c) => q + S[c]); return { u: z(E), f: z(F) }; }); return { arms, lean: 0, yaw: 0, main: 1, legs: null };
+    const { l1, l2, bahu } = DUEL, arms = [0, 1].map((j) => { const e = j ? 1 : -1, S = [e * bahu[0], bahu[1], 0], T = p.H[j], v = T.map((q, c) => q - S[c]), D = clamp(Math.hypot(...v), .2, (l1 + l2) * .985), n = mati(v), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)); let b = (p.tekuk && p.tekuk[j]) || [e * .7, -1, -.25]; const k = b[0] * n[0] + b[1] * n[1] + b[2] * n[2]; b = mati(b.map((q, c) => q - n[c] * k)); const E = n.map((q, c) => q * a + b[c] * h), F = n.map((q, c) => q * D - E[c]), z = (q) => { const w = mati(q); return [w[0], w[1], -w[2]]; }; p.E = p.E || []; p.E[j] = E.map((q, c) => q + S[c]); return { u: z(E), f: z(F) }; }); return { arms, lean: 0, yaw: 0, main: 1, legs: null };
   }
 }
 
 // Panggung: kamera di mata tiap pemain. Badan sendiri disembunyikan dari kameranya sendiri (lapisan 1 dan 2), kedua tangan dan pedangnya digambar terpisah.
 class PedangStage extends Panggung {
+  get jarak() { return DUEL.jarak; }
   paint(p, x, k, ky, X, Y) {
     x.fillStyle = p.court; x.fillRect(X(-7), Y(-17.5), 14 * k, 35 * ky); const O = (r, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(X(0), Y(0), r * k, r * ky, 0, 0, 7); x.fill(); };
     O(4.3, '#fff4d6'); O(4.12, '#a3271d'); O(3.7, '#fff4d6'); O(3.58, '#c9964a'); x.save(); x.beginPath(); x.ellipse(X(0), Y(0), 3.58 * k, 3.58 * ky, 0, 0, 7); x.clip(); for (let i = -9; i < 9; i++) { x.fillStyle = ['#c08c40', '#cf9f56', '#b88338', '#c79348'][(i * 7 + 70) % 4]; x.fillRect(X(i * .42), Y(-3.7), .42 * k, 7.4 * ky); x.fillStyle = '#7c5420'; x.fillRect(X(i * .42), Y(-3.7), .025 * k, 7.4 * ky); for (let j = -3; j < 4; j++) x.fillRect(X(i * .42), Y(j * 1.3 + (i % 3) * .42), .42 * k, .025 * ky); } x.restore();
@@ -144,9 +145,9 @@ class PedangStage extends Panggung {
   }
   clear() { if (!this.fx) return; this.fx.forEach((f) => { f.merah = 0; f.luka = 9; f.goyang = 0; f.awas = null; }); this.jejak.flat().concat(this.pandang.flatMap((q) => q.pita)).forEach((q) => { q.h.length = 0; q.o.visible = false; }); this.api.forEach((o) => { o.visible = false; o.userData.l = 0; }); this.bintang.forEach((o) => { o.visible = false; o.userData.t = 9; }); }
   show(on, n) { super.show(on, n); if (!on) this.W.players.forEach((P) => P && this.lapis(P.g, 0)); }
-  percik(p, n, v = 3) { for (let i = 0; i < n; i++) { const o = this.api[this.ap++ % 44], a = Math.random() * 6.283, b = Math.random() * 2 - 1, s = v * (.4 + Math.random()); o.userData = { l: .22 + Math.random() * .2, v: [Math.cos(a) * s, b * s + 1, Math.sin(a) * s] }; o.position.set(...p); o.visible = true; } }
+  percik(p, n, v = 3) { for (let i = 0; i < n; i++) { const o = this.api[this.ap++ % this.api.length], a = Math.random() * 6.283, b = Math.random() * 2 - 1, s = v * (.4 + Math.random()); o.userData = { l: .22 + Math.random() * .2, v: [Math.cos(a) * s, b * s + 1, Math.sin(a) * s] }; o.position.set(...p); o.visible = true; } }
   // Titik temu di dunia: di depan pemain i, pada letak x, y layarnya
-  titik(i, x, y, z) { const s = i ? -1 : 1; return [s * x, y, s * (DUEL.jarak / 2 - z)]; }
+  titik(i, x, y, z) { const s = i ? -1 : 1; return [s * x, y, s * (this.jarak / 2 - z)]; }
   kejadian(k, d) {
     const f = this.fx; if (k === 'awas') f[d.i].awas = { d: d.d, t: 0, l: d.l, by: d.by }; if (k === 'tebas') { const a = f[1 - d.i].awas; if (a) a.lepas = 0; }
     if (k === 'kena') { const F = f[d.i]; F.merah = 1; F.luka = 0; F.arah = d.d; F.goyang = 1; F.awas = null; const s = this.bintang[d.i]; s.position.set(...this.titik(d.i, -d.d[0] * .12, 1.55, .45)); s.userData = { t: 0, r: .3 + d.dmg * .016 }; s.rotation.z = Math.random() * 6; this.percik(this.titik(d.i, 0, 1.5, .5), 7, 2.4); }
@@ -177,14 +178,22 @@ class PedangStage extends Panggung {
     const tan = Math.tan(cam.fov * Math.PI / 360); F.merah *= Math.exp(-dt * 4.5); F.luka += dt; Q.merah.visible = F.merah > .02 || ko; Q.merah.position.z = -.4; Q.merah.scale.set(tan * as * .82, tan * .82, 1); Q.merah.material.opacity = ko ? .3 : F.merah * .42; Q.luka.visible = F.luka < .28; if (Q.luka.visible) { Q.luka.position.set(0, 0, -.42); Q.luka.rotation.z = Math.atan2(F.arah[1], F.arah[0]); Q.luka.scale.set(tan * .42 * Math.min(1, F.luka * 14), .42 * tan, 1); Q.luka.material.opacity = 1 - F.luka / .28; }
     const A = F.awas; Q.panah.visible = false; if (A) { A.t += dt; if (A.lepas !== undefined) A.lepas += dt; const lv = FOES.indexOf(g.players[A.by].ai), show = lv < 2 || A.t > A.l - .24; if (A.t > A.l + .3 || (A.lepas || 0) > .14 || g.st !== 'main') F.awas = null; else if (show) { const u = clamp(A.t / A.l, 0, 1), s = .55 + .45 * u; Q.panah.visible = true; Q.panah.position.set(-A.d[0] * .12 * (1 - u), -A.d[1] * .12 * (1 - u), -1.15); Q.panah.rotation.z = Math.atan2(A.d[1], A.d[0]); Q.panah.scale.set(s * Math.min(1, as), s * (1 + .15 * Math.sin(t * 22)), 1); Q.panah.material.color.set(u > .72 ? '#ff2a12' : '#ff9a1f'); Q.panah.material.opacity = .35 + .5 * u; } }
   }
+  hias(T, dt) {
+    for (const m of this.umbul) { const a = m.geometry.attributes.position, B = m.userData.b, k = m.userData.k; for (let i = 0; i < a.count; i++) { const y = (3.6 - B[i * 3 + 1]) / 2.9; a.array[i * 3 + 2] = Math.sin(T * 2.6 + k + y * 4) * .14 * y; } a.needsUpdate = true; } if (this.gong && this.gong.userData.t !== undefined) { const u = (this.gong.userData.t += dt); this.gong.rotation.x = Math.sin(u * 16) * .22 * Math.exp(-u * 1.6); }
+  }
+  // Kamera di mata pemain i; as = perbandingan layarnya
+  bidik(g, c, i, as, t, T) {
+    const p = g.players[i], L = g.players[1 - i], s = i ? -1 : 1, sh = this.fx[i].goyang * .05, ko = p.jatuh && t - p.jatuh < 9 ? clamp((t - p.jatuh) / .7, 0, 1) : 0;
+    c.position.set(s * p.off, 2.02 - p.duck * .5 - ko * 1.2 + Math.sin(t * 1.7) * .006, s * (DUEL.jarak / 2 + .12 + ko * .5)); c.up.set(-s * (p.off * .06 + ko * .5 + sh * Math.sin(T * 60)), 1, 0); c.lookAt(s * (p.off * .55 - L.off * .25) + Math.sin(T * 71) * sh, 1.5 + ko * 1.6 + Math.cos(T * 83) * sh, -s * DUEL.jarak / 2);
+  }
   draw(g, dt, o) {
     const W = this.W, t = (W.t = g.t), T = performance.now() / 1000, P = g.players, att = !!o.attract, split = !att && !P.some((p) => p.ai); P.forEach((p) => this.tokoh(g, p, dt, t, att)); this.pandang.forEach((q, i) => { q.g.visible = !att && (split || i === 0); if (q.lapis !== i) { q.lapis = i; this.lapis(q.g, i + 1); } });
-    for (const m of this.umbul) { const a = m.geometry.attributes.position, B = m.userData.b, k = m.userData.k; for (let i = 0; i < a.count; i++) { const y = (3.6 - B[i * 3 + 1]) / 2.9; a.array[i * 3 + 2] = Math.sin(T * 2.6 + k + y * 4) * .14 * y; } a.needsUpdate = true; } if (this.gong && this.gong.userData.t !== undefined) { const u = (this.gong.userData.t += dt); this.gong.rotation.x = Math.sin(u * 16) * .22 * Math.exp(-u * 1.6); }
+    this.hias(T, dt);
     for (const q of this.api) if (q.visible) { const u = q.userData; u.l -= dt; if (u.l <= 0) { q.visible = false; continue; } u.v[1] -= 9 * dt; q.position.x += u.v[0] * dt; q.position.y += u.v[1] * dt; q.position.z += u.v[2] * dt; q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...u.v).normalize()); }
     if (att) { this.bintang.forEach((s) => { s.visible = false; }); const a = T * .16; return this.shoot(dt, { attract: true, pos: [Math.sin(a) * 5, 2.3, Math.cos(a) * 5], at: [0, 1.3, 0], need: 2.2, dist: 5 }); }
     W.air(T, dt, g.phase === 'over'); W.size(); const w = innerWidth, h = innerHeight, tall = h > w, n = split ? 2 : 1, R = W.R; R.setScissorTest(n > 1);
     for (let i = 0; i < n; i++) {
-      const c = W.cams[i], p = P[i], F = this.fx[i], s = i ? -1 : 1, vw = n > 1 && !tall ? w / 2 : w, vh = n > 1 && tall ? h / 2 : h, as = vw / vh, ko = p.jatuh && t - p.jatuh < 9 ? clamp((t - p.jatuh) / .7, 0, 1) : 0, L = P[1 - i]; F.goyang *= Math.exp(-dt * 7); const sh = F.goyang * .05; c.aspect = as; c.fov = as < .7 ? 76 : as < 1.2 ? 64 : 56; c.position.set(s * p.off, 2.02 - p.duck * .5 - ko * 1.2 + Math.sin(t * 1.7) * .006, s * (DUEL.jarak / 2 + .12 + ko * .5)); c.up.set(-s * (p.off * .06 + ko * .5 + sh * Math.sin(T * 60)), 1, 0); c.lookAt(s * (p.off * .55 - L.off * .25) + Math.sin(T * 71) * sh, 1.5 + ko * 1.6 + Math.cos(T * 83) * sh, -s * DUEL.jarak / 2); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld();
+      const c = W.cams[i], p = P[i], vw = n > 1 && !tall ? w / 2 : w, vh = n > 1 && tall ? h / 2 : h, as = vw / vh; this.fx[i].goyang *= Math.exp(-dt * 7); c.aspect = as; c.fov = as < .7 ? 76 : as < 1.2 ? 64 : 56; this.bidik(g, c, i, as, t, T); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld();
       this.tangan(g, p, dt, t, c, as); const S = this.bintang[1 - i], u = S.userData; u.t += dt; S.visible = u.t < .2; S.traverse((q) => q.layers.set(i + 1)); if (S.visible) { S.quaternion.copy(c.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), u.r * 9)); S.scale.setScalar(u.r * (.5 + .5 * Math.min(1, u.t * 18)) * (1 - Math.max(0, u.t - .12) * 8)); }
     }
     for (let i = 0; i < n; i++) { const vw = n > 1 && !tall ? w / 2 : w, vh = n > 1 && tall ? h / 2 : h; W.look.render(W.cams[i], n > 1 && !tall ? i * w / 2 : 0, n > 1 && tall ? (1 - i) * h / 2 : 0, vw, vh, true); }

@@ -13,6 +13,7 @@ Kumpulan game gerak 3D di atap rumah kampung, untuk satu atau dua orang. Layar k
 | Joget Atap | Webcam | Tiru gerak tepat di ketukan musik |
 | Lari Atap | Webcam | Lompat, jongkok, dan miring dari atap ke atap |
 | Pedang Atap | Webcam | Duel pedang dari mata pemain, dengan botol minum di kedua tangan |
+| Tinju Atap | Webcam | Tinju dari mata pemain, dengan tangan kosong |
 
 Pilih permainan di halaman pertama. Alamat dengan `#karung`, `#kiper`, dan seterusnya langsung membuka permainan itu.
 
@@ -109,6 +110,20 @@ Mode ini hanya bisa dimainkan lewat webcam, dan **kedua tangan harus memegang se
 - **Menghindar:** geser badan dari tebasan menurun, atau menunduk dari tebasan mendatar.
 - Menang dua ronde. Satu ronde paling lama satu menit. Sendirian melawan Cici, Embek, atau Jago; panah merah menunjukkan arah serangan mereka. Berdua, layar dibagi dua dan masing-masing melihat dari mata karakternya.
 
+## Tinju Atap
+
+Hanya lewat webcam, tanpa memegang apa-apa. Beri jarak dari orang dan barang di sekitar, dan pastikan kedua tangan serta pinggang masuk gambar.
+
+- **Tiga pukulan:** lurus ke depan, hook menyapu dari samping, uppercut naik dari bawah. Tangan kiri dan kanan dibaca terpisah. Pukulan memakai tenaga (garis kuning), jadi beri jeda.
+- **Menahan:** rapatkan kedua tangan di depan muka. Tahanan mengurangi sakitnya, tetapi jebol kalau tenaganya habis.
+- **Menghindar:** geser badan ke samping dari pukulan lurus dan uppercut, menunduk dari pukulan lurus dan hook. Setelah berhasil menghindar, pukulan balasanmu lebih sakit.
+- **Celah lawan:** sarung rapat di depan muka ditembus hook, sarung melebar ditembus lurus dan uppercut, sarung rendah ditembus lurus dan hook.
+- Sebelum lawan memukul, muncul tanda: cincin untuk lurus, panah melengkung untuk hook, panah ke atas untuk uppercut.
+- Kalau jatuh, pompa kedua tangan naik turun untuk bangun sebelum hitungan ke-10.
+- Tiga ronde, masing-masing 45 detik. Menang dengan KO, TKO (lawan jatuh tiga kali), atau angka. Sendirian melawan Cici, Embek, atau Jago; berdua, layar dibagi dua.
+
+Jenis pukulan ditebak oleh jaringan saraf kecil yang dilatih dari rekaman peraga 3D, bukan dari orang sungguhan. Karena itu sesekali bisa salah baca.
+
 ## Grafis
 
 Tombol "Grafis" di kanan bawah, bisa diganti kapan saja termasuk saat main. Pilihannya tersimpan di peramban.
@@ -143,6 +158,8 @@ Tenis: spasi untuk memukul lurus, panah kiri dan kanan untuk mengarahkan, panah 
 | `js/karung.js`, `js/kiper.js`, `js/tebas.js`, `js/lari.js` | Aturan, gambar, dan tampilan tiap game |
 | `js/bulu.js` | Bulu tangkis: aturan dan fisika kok di atas `sim.js`, dan lapangannya |
 | `js/pedang.js` | Pedang Atap: aturan duel, lawan komputer, dan gambar dari mata pemain |
+| `js/tinju.js` | Tinju Atap: aturan, lawan komputer, dan gambar dari mata pemain |
+| `js/pukul.js`, `js/jotos.js` | Membaca jenis pukulan dari gerak lengan, dan bobot jaringan sarafnya |
 | `js/benda.js`, `js/pembaca.js` | Mengenali benda di tangan dan arahnya dari gambar webcam |
 | `js/joget.js` | Joget Atap: susunan gerak, penilaian, musik koplo, dan panggungnya |
 | `js/pose.js` | Mode Tiru Pose: daftar pose, penilaian, bentuk lubang, aturan |

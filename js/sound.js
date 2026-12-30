@@ -17,6 +17,10 @@ const Sound = {
   gong() { [98, 147.5, 219, 331].forEach((f, i) => this.tone(f, 2.2 - i * .4, .3 - i * .06, 'sine', f * .985)); this.hiss(700, .6, .5, .14); },
   boing(p = .5, v = 1) { this.tone(190 + p * 90, .16, .3 * v, 'sine', 330 + p * 160); this.hiss(500, .8, .05, .16 * v); },
   kick() { this.tone(150, .12, .6, 'sine', 60); this.hiss(900, .7, .06, .4); this.tone(2300, .16, .06, 'square', 2360); },
+  // Tinju: jotosan ke badan, pukulan yang ditahan sarung, dan lonceng ronde
+  jotos(p = .5) { this.tone(165 - p * 30, .13 + p * .09, .55 + p * .3, 'sine', 42); this.hiss(1500, .7, .045, .35 + p * .35); this.hiss(330, .7, .12 + p * .08, .35 + p * .25); },
+  sarung() { this.hiss(1000, .9, .05, .4); this.tone(240, .07, .32, 'triangle', 120); },
+  lonceng(n = 1) { for (let i = 0; i < n; i++) [1244, 2489, 3110, 4186].forEach((f, k) => this.tone(f, 1.1 - k * .2, .2 - k * .045, k % 2 ? 'triangle' : 'sine', f * .997, i * .24)); },
   slash(n = 0) { this.hiss(2600 + n * 200, .9, .11, .3, 'bandpass', .015); this.hiss(700, .7, .09, .35); this.tone(this.note(8 + Math.min(6, n)), .12, .16, 'triangle'); },
   sumbu() { this.hiss(5200, .5, .5, .1, 'bandpass', .1); },
   // Tiru Pose: lolos (makin beruntun makin tinggi), menabrak, dan ketukan saat tembok hampir sampai

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tenis Atap</title>
-<meta name="claude:search" content="Kumpulan game gerak 3D di atap rumah kampung dengan pemain hewan, untuk satu atau dua orang. HP dipakai sebagai kontrol lewat kode QR, atau webcam melacak gerak badan. Tenis: ayunkan HP atau lengan seperti raket. Tiru Pose: tiru bentuk lubang di tembok yang datang. Balap Karung: lompat di tempat sampai finis. Kiper Penalti: tepis bola atau tendang ke gawang teman. Tebas Buah: tebas buah yang terlempar dan hindari petasan. Bulu Tangkis: smes, lob, dan netting dengan kok yang melambat di udara. Joget Atap: tiru gerak tepat di ketukan musik koplo. Lari Atap: lompat, jongkok, dan miring dari atap ke atap. Pedang Atap: duel pedang orang pertama dengan botol minum di kedua tangan. Motion-controlled party games, phone or webcam as controller: tennis, pose wall, sack race, penalty keeper, fruit slicing, badminton, rhythm dance, rooftop runner, first-person sword duel with bottles as swords.">
+<meta name="claude:search" content="Kumpulan game gerak 3D di atap rumah kampung dengan pemain hewan, untuk satu atau dua orang. HP dipakai sebagai kontrol lewat kode QR, atau webcam melacak gerak badan. Tenis: ayunkan HP atau lengan seperti raket. Tiru Pose: tiru bentuk lubang di tembok yang datang. Balap Karung: lompat di tempat sampai finis. Kiper Penalti: tepis bola atau tendang ke gawang teman. Tebas Buah: tebas buah yang terlempar dan hindari petasan. Bulu Tangkis: smes, lob, dan netting dengan kok yang melambat di udara. Joget Atap: tiru gerak tepat di ketukan musik koplo. Lari Atap: lompat, jongkok, dan miring dari atap ke atap. Pedang Atap: duel pedang orang pertama dengan botol minum di kedua tangan. Tinju Atap: tinju orang pertama dengan tangan kosong, pukul, tahan, dan menghindar. Motion-controlled party games, phone or webcam as controller: tennis, pose wall, sack race, penalty keeper, fruit slicing, badminton, rhythm dance, rooftop runner, first-person sword duel with bottles as swords, first-person boxing.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700;800&display=swap">
 <style>
@@ -160,7 +160,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 .darah,.tenaga{height:16px;border-radius:99px;background:#06252b;overflow:hidden}.tenaga{height:8px}
 .darah i,.tenaga i{display:block;height:100%;border-radius:99px;background:linear-gradient(#ff8a78,#e2402f)}.tenaga i{background:linear-gradient(#ffe88a,#ffc21a)}.tenaga.kurang i{background:#ff7a1a}
 .ronde{display:inline-flex;gap:5px;vertical-align:middle}.ronde i{width:16px;height:16px;border-radius:50%;background:#06252b;box-shadow:inset 0 0 0 2px #ffffff40}.ronde .isi{background:var(--kuning)}
-[data-gm=pedang] .tp{width:clamp(164px,24vw,340px)}[data-gm=pedang] .tp-atas strong{display:flex}
+:is([data-gm=pedang],[data-gm=tinju]) .tp{width:clamp(164px,24vw,340px)}[data-gm=pedang] .tp-atas strong{display:flex}.tenaga.bangun{height:16px}.tenaga.bangun i{background:linear-gradient(#a6ff8a,#36c23a)}
 #ly.tunggu #besar,#ly.tunggu #laju{display:none!important}
 #ly.tunggu #cam-hud{width:auto;height:44vh;max-width:92vw;left:50%;bottom:auto;top:clamp(64px,10vh,96px);translate:-50% 0;z-index:7}
 #siap{top:auto;bottom:clamp(10px,3vh,34px);width:min(720px,94vw);gap:10px;padding:14px 20px;z-index:6}
@@ -170,7 +170,8 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 @media(max-height:780px) and (min-aspect-ratio:1/1){#ly.tunggu #cam-hud{left:3vw;translate:0 0;top:110px;height:auto;width:min(44vw,calc((100vh - 190px)*1.333))}#siap{left:auto;right:3vw;width:47vw;top:100px;bottom:70px}}
 @media(max-height:480px) and (min-aspect-ratio:1/1){#ly.tunggu #cam-hud{top:92px;width:calc((100vh - 110px)*1.333)}#siap{top:84px;bottom:8px;gap:5px;padding:8px 14px}#siap p{font-size:13px;line-height:1.25}#siap .orang svg{height:34px}#siap h2{font-size:19px}#siap button{min-height:38px}}
 @media(max-aspect-ratio:1/1){#ly.tunggu #cam-hud{top:112px;height:auto;width:min(92vw,44vh)}#siap .orang{gap:14px}#siap .orang div{gap:9px}}
-[data-gm=pedang].dua .pesan{width:44vw}@media(max-aspect-ratio:1/1){[data-gm=pedang].dua .pesan{width:88vw}}
+#ly:is([data-gm=pedang],[data-gm=tinju]).dua .pesan{width:44vw}@media(min-aspect-ratio:1/1){#ly:is([data-gm=pedang],[data-gm=tinju]).dua .pa{left:calc((50% + min(250px,19vw))/2);width:calc(48vw - min(250px,19vw))}}@media(max-aspect-ratio:1/1){#ly:is([data-gm=pedang],[data-gm=tinju]).dua .pesan{width:88vw;left:50%}#ly:is([data-gm=pedang],[data-gm=tinju]).dua .pa{bottom:calc(50% + 14px)}}
+.dua :is(#besar,#laju){z-index:2}
 .dua::after{content:"";position:absolute;inset:0 auto 0 calc(50% - 3px);width:6px;background:var(--teal2)}
 [data-ph=lobby]::after{display:none}
 .kartu{position:absolute;inset:0;margin:auto;width:min(440px,calc(100% - 32px));height:fit-content;background:var(--teal);border-radius:24px;padding:26px;display:grid;gap:14px;justify-items:center;text-align:center;box-shadow:0 8px 0 #0a3b43;z-index:4}
@@ -180,7 +181,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
 #hasil-wajah{width:128px}
 .kartu .qr{width:170px;background:#fff;padding:12px;border-radius:14px}
 @media(max-width:760px){#lobi{padding-bottom:84px}#papan div{grid-template-columns:30px minmax(58px,auto) 11px 26px 46px;font-size:15px}#papan svg{width:30px;height:30px}#kmh{top:auto;bottom:70px;font-size:22px}#lobi{box-shadow:none;background:#0f5259f2}}
-@media(max-width:520px){#lobi{padding-bottom:116px}#alat{gap:6px}#alat>button{font-size:13px;padding:8px 10px}}
+@media(max-width:520px){#lobi{padding-bottom:116px}#alat{gap:6px}#alat>button{font-size:13px;padding:8px 10px}#cam-hud:not([hidden])~#alat{max-width:calc(100% - 158px)}}
 @media(max-aspect-ratio:1/1){.dua::after{inset:calc(50% - 3px) 0 auto;width:auto;height:6px}.dua .pa{left:50%;bottom:54%}.dua .pb{left:50%;bottom:8%}}
 
 /* ---- HP ---- */
@@ -297,30 +298,33 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--cream);color:var(--ink);
     <span id="hp-siapa" hidden></span>
   </section>
 </main>
-<script src="js/faces.js?v=c6f5118e"></script>
-<script src="js/net.js?v=c6f5118e"></script>
-<script src="js/sound.js?v=c6f5118e"></script>
-<script src="js/sim.js?v=c6f5118e"></script>
-<script src="js/gerak.js?v=c6f5118e"></script>
-<script src="js/rig.js?v=c6f5118e"></script>
-<script src="js/look.js?v=c6f5118e"></script>
-<script src="js/ajang.js?v=c6f5118e"></script>
-<script src="js/panggung.js?v=c6f5118e"></script>
-<script src="js/pose.js?v=c6f5118e"></script>
-<script src="js/wall.js?v=c6f5118e"></script>
-<script src="js/scene.js?v=c6f5118e"></script>
-<script src="js/mini.js?v=c6f5118e"></script>
-<script src="js/karung.js?v=c6f5118e"></script>
-<script src="js/kiper.js?v=c6f5118e"></script>
-<script src="js/tebas.js?v=c6f5118e"></script>
-<script src="js/bulu.js?v=c6f5118e"></script>
-<script src="js/joget.js?v=c6f5118e"></script>
-<script src="js/lari.js?v=c6f5118e"></script>
-<script src="js/pedang.js?v=c6f5118e"></script>
-<script src="js/pembaca.js?v=c6f5118e"></script>
-<script src="js/benda.js?v=c6f5118e"></script>
-<script src="js/phone.js?v=c6f5118e"></script>
-<script src="js/cam.js?v=c6f5118e"></script>
-<script src="js/app.js?v=c6f5118e"></script>
+<script src="js/faces.js?v=eca2fde8"></script>
+<script src="js/net.js?v=eca2fde8"></script>
+<script src="js/sound.js?v=eca2fde8"></script>
+<script src="js/sim.js?v=eca2fde8"></script>
+<script src="js/gerak.js?v=eca2fde8"></script>
+<script src="js/rig.js?v=eca2fde8"></script>
+<script src="js/look.js?v=eca2fde8"></script>
+<script src="js/ajang.js?v=eca2fde8"></script>
+<script src="js/panggung.js?v=eca2fde8"></script>
+<script src="js/pose.js?v=eca2fde8"></script>
+<script src="js/wall.js?v=eca2fde8"></script>
+<script src="js/scene.js?v=eca2fde8"></script>
+<script src="js/mini.js?v=eca2fde8"></script>
+<script src="js/karung.js?v=eca2fde8"></script>
+<script src="js/kiper.js?v=eca2fde8"></script>
+<script src="js/tebas.js?v=eca2fde8"></script>
+<script src="js/bulu.js?v=eca2fde8"></script>
+<script src="js/joget.js?v=eca2fde8"></script>
+<script src="js/lari.js?v=eca2fde8"></script>
+<script src="js/pedang.js?v=eca2fde8"></script>
+<script src="js/jotos.js?v=eca2fde8"></script>
+<script src="js/pukul.js?v=eca2fde8"></script>
+<script src="js/tinju.js?v=eca2fde8"></script>
+<script src="js/pembaca.js?v=eca2fde8"></script>
+<script src="js/benda.js?v=eca2fde8"></script>
+<script src="js/phone.js?v=eca2fde8"></script>
+<script src="js/cam.js?v=eca2fde8"></script>
+<script src="js/app.js?v=eca2fde8"></script>
 </body>
 </html>

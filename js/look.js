@@ -14,7 +14,7 @@ const REAL = {
 // Sifat bahan pada tingkat nyata: r kasar, m logam, cc lapisan mengilap, sh kilau kain/bulu
 const KINDS = {
   bilah: { r: .2, m: .92 }, emas: { r: .26, m: .95 },
-  papan: { r: .62 },
+  papan: { r: .62 }, kulit: { r: .4, cc: .5, ccr: .3 },
   semen: { r: .93 }, genteng: { r: .85 }, gedung: { r: .9 }, daun: { r: .8 }, lantai: { r: .78 }, tanah: { r: 1 }, logam: { r: .5, m: .65 }, plastik: { r: .42 }, kayu: { r: .62 }, karet: { r: .85 }, sepatu: { r: .5, cc: .25, ccr: .4 },
   kain: { r: .92, sh: .5 }, jemur: { r: .95 }, raket: { r: .3, cc: 1, ccr: .06 }, mata: { r: .06, cc: 1, ccr: .03 }, paruh: { r: .38, cc: .4, ccr: .3 }, bola: { r: .95 }, burung: { r: .85 },
   bulu: { r: .9, sh: .55 }, belang: { r: .9, sh: .55 }, unggas: { r: .55, sh: .6 }, sisik: { r: .46, cc: .3, ccr: .42 },
@@ -43,6 +43,7 @@ const GRAIN = {
   kain: `vec4 g=tri(vOP*1.25,vON),f=tri(vOP*9.,vON);float kn=1.-smoothstep(.0015,.006,length(fwidth(vOP)));vec2 q=vec2(atan(vOP.x,vOP.z)*70.,vOP.y*230.);q.y+=abs(fract(q.x)-.5)*1.6;float w=sin(q.y*6.283)*.5+.5;diffuseColor.rgb*=mix(.9,1.06,g.g)*mix(1.,mix(.72,1.12,w),kn);dN=vec3((g.g-.5)*.5,(w-.5)*.35*kn,(g.r-.5)*.12);`,
   jemur: `vec4 g=texture2D(uGrain,vec2(vOP.z*.55,vOP.y*.11)),f=texture2D(uGrain,vOP.zy*4.);diffuseColor.rgb*=mix(.66,1.14,g.g)*mix(.88,1.06,f.b);dH=g.g*.12;`,
   karet: `vec4 g=tri(vOP*8.,vON);float w=sin(vOP.x*95.+vOP.y*30.);diffuseColor.rgb*=mix(.7,1.3,g.r)*(.85+.15*w);dH=w*.004;`,
+  kulit: `vec4 g=tri(vOP*1.7,vON),f=tri(vOP*11.,vON);diffuseColor.rgb*=mix(.74,1.1,g.g)*mix(.88,1.06,f.b);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.42,smoothstep(.56,.76,g.r)*.4);dN=(f.rgb-.5)*.2;dR=g.r*.12;`,
   sepatu: `vec4 g=tri(vOP*3.,vON);diffuseColor.rgb*=mix(.78,1.05,g.g);dN=(g.rgr-.5)*.12;`,
   raket: `dR=.1*tri(vOP*3.,vON).r;`, paruh: `vec4 g=tri(vOP*2.5,vON);diffuseColor.rgb*=mix(.65,1.15,g.g);dH=g.r*.01;`,
   mata: `float z=-vON.z,d=length(vON.xy*uPup.xy),q=atan(vON.y,vON.x);float ir=1.-smoothstep(.62,.72,length(vON.xy));float st=texture2D(uGrain,vec2(q*.5,length(vON.xy)*.12)).r;
